@@ -1,3 +1,4 @@
+import { portfolioBase } from "@/lib/portfolioBase";
 import { ArrowDown, ArrowUp, Maximize2, X, type LucideIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { favoriteAnime, favoriteMovies, favoritePlayers, favoriteTvShows } from "@/data/content";
@@ -28,7 +29,7 @@ export default function FavoriteWallpapers({ kind, title, icon: Icon }: {
     movies: favoriteMovies, soccer: favoritePlayers, tv: favoriteTvShows, anime: favoriteAnime,
   }[kind];
   const folder = { movies: "movie-posters", soccer: "player-wallpapers", tv: "series-posters", anime: "series-posters" }[kind];
-  const posterUrl = (filename: string) => `${import.meta.env?.BASE_URL ?? "/"}${folder}/${filename}`;
+  const posterUrl = (filename: string) => `${portfolioBase}${folder}/${filename}`;
 
   function cancelHover() {
     window.clearTimeout(hoverTimer.current);

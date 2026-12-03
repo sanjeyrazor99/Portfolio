@@ -171,6 +171,7 @@ function vitePluginPublicPlatformConfig(): Plugin {
 const plugins = [vitePluginPublicPlatformConfig(), react(), tailwindcss(), jsxLocPlugin()];
 
 export default defineConfig({
+  base: process.env.PORTFOLIO_BASE_PATH || "/",
   plugins,
   resolve: {
     alias: {

@@ -1,3 +1,4 @@
+import { portfolioBase } from "@/lib/portfolioBase";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowUpRight, SquarePen, Send, Check, FileText, Search, MessageSquare, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import {
@@ -138,7 +139,7 @@ export default function PortfolioChat({ children }: { children?: ReactNode }) {
             {sidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
           </button>
           <span className="chat-topic-count" title="Topics explored">{visited.length}/{topics.length} explored</span>
-          <img className="chat-profile" src={(import.meta.env?.BASE_URL ?? "/") + "sanjey-portrait.png"} alt="" width={30} height={30} />
+          <img className="chat-profile" src={portfolioBase + "sanjey-portrait.png"} alt="" width={30} height={30} />
         </div>
         <div
           className="chat-log" data-empty={turns.length === 0}

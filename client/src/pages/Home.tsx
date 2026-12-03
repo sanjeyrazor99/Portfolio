@@ -1,3 +1,4 @@
+import { portfolioBase } from "@/lib/portfolioBase";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Check, CircleDot, Copy, Film, Layers, Menu, Tv } from "lucide-react";
 import FavoriteWallpapers from "@/components/portfolio/FavoriteWallpapers";
@@ -202,7 +203,7 @@ export default function Home() {
               <div className="pitch-cover-number" aria-hidden="true">10</div>
               <div className="studio-portrait">
                 <img
-                  src={`${(import.meta.env?.BASE_URL ?? "/")}sanjey-portrait-color.svg`}
+                  src={`${portfolioBase}sanjey-portrait-color.svg`}
                   width={1122}
                   height={1402}
                   alt="Portrait of Sanjey Manian"
@@ -211,7 +212,7 @@ export default function Home() {
                 <img
                   className="studio-portrait-shoulders"
                   aria-hidden="true"
-                  src={`${(import.meta.env?.BASE_URL ?? "/")}sanjey-portrait-color.svg`}
+                  src={`${portfolioBase}sanjey-portrait-color.svg`}
                   width={1122}
                   height={1402}
                   alt=""
@@ -247,7 +248,7 @@ export default function Home() {
                 <div className="studio-cover-links">
 
                   <a href={portfolioLinks.linkedin} target="_blank" rel="noreferrer">LinkedIn <ArrowUpRight size={16} strokeWidth={1.5} /></a>
-                  {portfolioLinks.resume && <a href={portfolioLinks.resume} download>Résumé <ArrowUpRight size={16} strokeWidth={1.5} /></a>}
+                  {portfolioLinks.resume && <a href={portfolioBase + portfolioLinks.resume.slice(1)} download>Résumé <ArrowUpRight size={16} strokeWidth={1.5} /></a>}
                 </div>
                 <a className="studio-button studio-cover-cta" href="#projects">View my work <ArrowDownRight size={16} strokeWidth={1.5} /></a>
               </div>

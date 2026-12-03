@@ -1,3 +1,4 @@
+import { portfolioBase } from "@/lib/portfolioBase";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import { AdditiveBlending, MathUtils, Path, Shape, Vector3, type Group } from "three";
@@ -119,7 +120,7 @@ function JourneyScene({ theme }: { theme: ComicTheme }) {
       }
       setPortrait(new Float32Array(points));
     };
-    image.src = (import.meta.env?.BASE_URL ?? "/") + "sanjey-portrait-cutout.png";
+    image.src = portfolioBase + "sanjey-portrait-cutout.png";
     return () => { image.onload = null; };
   }, []);
 
