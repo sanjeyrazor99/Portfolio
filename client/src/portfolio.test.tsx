@@ -22,9 +22,9 @@ describe("Portfolio content and static delivery", () => {
       experiences.find(e => e.org === "The Data Mine, Purdue University")
         ?.bullets
     ).toHaveLength(5);
-    expect(
-      experiences.find(e => e.role === "Account Manager")?.bullets
-    ).toEqual([expect.stringContaining("Fulfillment by Amazon")]);
+    for (const role of ["Account Manager", "Video Editor"]) {
+      expect(experiences.find(e => e.role === role)?.bullets).toHaveLength(3);
+    }
     expect(experiences.at(-1)?.dates).toBe("Jan 2020 – Present");
     expect(
       projects

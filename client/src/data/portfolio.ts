@@ -132,7 +132,9 @@ export const experiences: Experience[] = [
     location: "Remote",
     dates: "Sep 2023 – Present",
     bullets: [
-      "I manage the Amazon account for an online retail business. We use Fulfillment by Amazon (FBA), so Amazon handles order fulfillment.",
+      "I manage the Amazon account for an online retail business.",
+      "The business uses Fulfillment by Amazon (FBA) to handle order fulfillment.",
+      "I’ve managed the account full-time and remotely since September 2023.",
     ],
     rank: "C-Class",
     lens: "creative",
@@ -145,7 +147,8 @@ export const experiences: Experience[] = [
     dates: "Jan 2020 – Present",
     bullets: [
       "I edit videos for YouTube creators and have been doing that work since 2020.",
-      "The role also involves search engine optimization (SEO) and analytics alongside the editing itself.",
+      "I use search engine optimization (SEO) as part of my work with creators.",
+      "I also use analytics alongside the editing work.",
     ],
     rank: "C-Class",
     lens: "creative",
