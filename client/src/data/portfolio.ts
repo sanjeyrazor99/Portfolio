@@ -62,8 +62,8 @@ export const experiences: Experience[] = [
     location: "On-site, Richardson, TX",
     dates: "Aug 2026 – Present",
     bullets: [
-      "Developing a custom NHL Expected Goals (xG) pipeline from detailed play-by-play data, using shot location, angle, distance, shot type, rebound context, and rush status to estimate shot quality in real time.",
-      "Building features and classification models with Python, pandas, scikit-learn, and XGBoost to calculate Goals Saved Above Expected (GSAx), with Streamlit and Plotly visualizations for shot maps and goaltender analysis.",
+      "I use NHL play-by-play data to estimate each shot's chance of scoring in real time. The model looks at location, angle, distance, shot type, rebounds, and rushes.",
+      "I use Python, pandas, scikit-learn, and XGBoost to estimate shot quality and calculate Goals Saved Above Expected (GSAx). I use Streamlit and Plotly to show shot maps and goalie performance.",
     ],
     rank: "A-Class",
     lens: "garou",
@@ -89,7 +89,7 @@ export const experiences: Experience[] = [
     location: "On-site, Plano, TX",
     dates: "Jun 2026 – Present",
     bullets: [
-      "Prepare handcrafted teas, signature beverages, and desserts with a focus on speed, presentation, and recipe consistency.",
+      "I make teas, other drinks, and desserts, following the same recipes and presentation standards during busy shifts.",
       "Held 100% order accuracy across 150+ transactions per shift by double-checking every ticket.",
       "During rushes, I work with the team to get drinks out quickly and keep orders moving.",
     ],
@@ -104,11 +104,11 @@ export const experiences: Experience[] = [
     location: "Hybrid",
     dates: "Jan 2026 – Present",
     bullets: [
-      "Engineered automated, fully Python-based ETL pipelines for unstructured data from SEC.gov, PatentsView, and SAM.gov, cutting data-collection time by an estimated 80% (Air Force and DoD projects).",
-      "Built and deployed an interactive Streamlit frontend to visualize large-scale datasets for commercial and defense intelligence platforms.",
-      "Containerized the entire pipeline and frontend with Docker for scalable, consistent deployment.",
-      "Integrated a Retrieval-Augmented Generation (RAG) system on Supabase to optimize complex querying, schema modeling, and retrieval speed.",
-      "Analyzed 1,000+ records from PitchBook, USASpending.gov, and SAM.gov to surface commercial technology trends, via technical reports for stakeholders.",
+      "For Air Force and DoD projects, I wrote Python pipelines to collect and clean unstructured data from SEC.gov, PatentsView, and SAM.gov. That cut collection time by an estimated 80%.",
+      "I built and deployed a Streamlit app so teams could explore large commercial and defense datasets.",
+      "I packaged the pipeline and the app with Docker so they could deploy consistently as usage grew.",
+      "I added retrieval-augmented generation (RAG) with Supabase to support complex queries, organize the database schema, and speed up retrieval.",
+      "I reviewed more than 1,000 records from PitchBook, USASpending.gov, and SAM.gov and wrote reports on the commercial technology trends I found.",
     ],
     rank: "B-Class",
     lens: "saitama",
@@ -133,8 +133,8 @@ export const experiences: Experience[] = [
     dates: "Sep 2023 – Present",
     bullets: [
       "I manage the Amazon account for an online retail business.",
-      "The business uses Fulfillment by Amazon (FBA) to handle order fulfillment.",
-      "I’ve managed the account full-time and remotely since September 2023.",
+      "The business uses Fulfillment by Amazon (FBA), so Amazon fills customer orders.",
+      "I started in September 2023 and manage the account remotely full-time.",
     ],
     rank: "C-Class",
     lens: "creative",
@@ -146,9 +146,9 @@ export const experiences: Experience[] = [
     location: "Remote, United States",
     dates: "Jan 2020 – Present",
     bullets: [
-      "I edit videos for YouTube creators and have been doing that work since 2020.",
-      "I use search engine optimization (SEO) as part of my work with creators.",
-      "I also use analytics alongside the editing work.",
+      "I started editing videos for YouTube creators in 2020.",
+      "My work also includes search engine optimization (SEO).",
+      "I use analytics as part of the editing work.",
     ],
     rank: "C-Class",
     lens: "creative",
@@ -171,7 +171,7 @@ export const projects: Project[] = [
     id: "memeotron",
     title: "MEMEoTron",
     subtitle:
-      "AI-Driven Meme Intelligence for Marketing Research · HackUTD, Nov 2025",
+      "Meme Trend Analysis for Marketing Research · HackUTD, Nov 2025",
     description:
       "At HackUTD, we had 24 hours to build a tool that could spot meme trends as they happened. It scraped posts, read text in images with Google Cloud OCR, and analyzed the results with NVIDIA Nemotron in Google Colab.",
     tags: ["LLMs", "OCR", "Multimodal", "Nemotron", "Google Cloud"],
@@ -212,7 +212,7 @@ export const projects: Project[] = [
     id: "backpack-robot",
     title: "Backpack Robot",
     subtitle:
-      "User-Following & Obstacle-Evasion Robot · Personal Project, Jul 2024",
+      "Robot That Follows a Person and Avoids Obstacles · Personal Project, Jul 2024",
     description:
       "I programmed an Arduino robot to follow a person and use ultrasonic sensors to steer around obstacles. I tested it in real-world trials.",
     tags: ["Arduino", "Sensors", "Robotics"],

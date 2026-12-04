@@ -1,6 +1,6 @@
 export const aboutBio = [
   "I’m Sanjey, a computer science student at UT Dallas. I’m on track to graduate in 2028, and right now I’m working as a data engineering intern at NGAI.",
-  "I like projects that make me figure something out. At the Data Mine, that meant getting messy data from several sources into one database. At HackTX, it meant building a multiplayer game with a team of four and seeing how an AI player fit into the game.",
+  "At the Data Mine, I put messy data from several sources into one database. At HackTX, my team of four built a multiplayer game and figured out how to make an AI player part of it.",
   "Outside of coding, I edit videos for YouTube creators and watch a lot of soccer. Messi is my pick for the greatest of all time.",
 ] as const;
 
