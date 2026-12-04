@@ -1,5 +1,17 @@
+export const aboutBio = [
+  "I’m Sanjey, a computer science student at UT Dallas. I’m on track to graduate in 2028, and right now I’m working as a data engineering intern at NGAI.",
+  "I like projects that make me figure something out. At the Data Mine, that meant getting messy data from several sources into one database. At HackTX, it meant building a multiplayer game with a team of four and seeing how an AI player fit into the game.",
+  "Outside of coding, I edit videos for YouTube creators and watch a lot of soccer. Messi is my pick for the greatest of all time.",
+] as const;
+
+export const contactCopy = {
+  welcome: "Curious about something I’ve worked on?",
+  prompt: "Pick a topic or ask about a project, a role, or a tool I’ve used.",
+  sources: "Answers use the information on this site and link back to the relevant sections.",
+} as const;
+
 export const personality = {
-  intro: "Away from my projects, I watch a lot of soccer, movies, TV shows, and anime. I’m always up for finding something new to watch.",
+  intro: "I watch a lot of soccer, and I’m usually in the middle of a show or an anime. Here are a few favorites, plus the movies I keep coming back to.",
   interests: [
     { id: "soccer", title: "Soccer", description: "Live matches, highlights, and replays." },
     { id: "movies", title: "Movies", description: "Anything from a big release to a movie I’ve been meaning to catch up on." },

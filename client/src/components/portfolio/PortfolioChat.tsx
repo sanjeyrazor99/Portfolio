@@ -1,3 +1,4 @@
+import { contactCopy } from "@/data/content";
 import { portfolioBase } from "@/lib/portfolioBase";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowUpRight, SquarePen, Send, Check, FileText, Search, MessageSquare, PanelLeftClose, PanelLeftOpen } from "lucide-react";
@@ -151,8 +152,8 @@ export default function PortfolioChat({ children }: { children?: ReactNode }) {
         >
           {turns.length === 0 && (
             <div className="chat-welcome">
-              <h3>What would you like to know?</h3>
-              <p>Ask about my projects, experience, or technical skills.</p>
+              <h3>{contactCopy.welcome}</h3>
+              <p>{contactCopy.prompt}</p>
             </div>
           )}
           {turns.map(turn => (
@@ -219,7 +220,7 @@ export default function PortfolioChat({ children }: { children?: ReactNode }) {
             </button>
           </form>
           <p className="chat-grounding" id="chat-grounding">
-            Answers draw from this portfolio and link to their sources.
+            {contactCopy.sources}
           </p>
         </div>
       </div>

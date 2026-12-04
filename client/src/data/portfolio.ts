@@ -49,9 +49,9 @@ export const experiences: Experience[] = [
     location: "Remote (Los Angeles, CA)",
     dates: "Oct 2026 – Present",
     bullets: [
-      "Developing data engineering foundations, automated ingestion pipelines, and REST API integrations for the Enterprise Advanced Analytics (EAA) platform.",
-      "Building data normalization, entity resolution, and automated validation workflows using Python, SQL (PostgreSQL), and Frappe Framework to maintain enterprise data quality.",
-      "Implementing semantic data models, lineage tracking, and multi-tenant access controls for downstream business intelligence and reporting.",
+      "I build ingestion pipelines and connect REST APIs for NGAI’s Enterprise Advanced Analytics platform.",
+      "I use Python, PostgreSQL, and Frappe to standardize records, match entries that refer to the same entity, and check incoming data automatically.",
+      "I also build data models for reporting, track where the data came from, and set access rules for each tenant.",
     ],
     rank: "S-Class",
     lens: "saitama",
@@ -75,9 +75,9 @@ export const experiences: Experience[] = [
     location: "On-site, Richardson, TX",
     dates: "Aug 2026 – Present",
     bullets: [
-      "Direct planning and day-of execution for technical workshops, hackathons, and networking sessions for the campus developer community.",
-      "Produce and edit short-form video content and event recap reels to drive marketing reach and attendance.",
-      "Manage event logistics, speaker coordination, and venue management while collaborating with executive officers.",
+      "I help plan and run workshops, hackathons, and networking events for students at UT Dallas.",
+      "I produce and edit short videos and event recaps to help promote the group’s events.",
+      "I work with the other officers to coordinate speakers, venues, and event logistics.",
     ],
     rank: "A-Class",
     lens: "creative",
@@ -91,7 +91,7 @@ export const experiences: Experience[] = [
     bullets: [
       "Prepare handcrafted teas, signature beverages, and desserts with a focus on speed, presentation, and recipe consistency.",
       "Held 100% order accuracy across 150+ transactions per shift by double-checking every ticket.",
-      "Collaborate with the team during peak rushes to streamline drink assembly and keep the store running smoothly.",
+      "During rushes, I work with the team to get drinks out quickly and keep orders moving.",
     ],
     aside: "",
     rank: "B-Class",
@@ -118,8 +118,8 @@ export const experiences: Experience[] = [
     org: "Handshake AI (Project Lizard)",
     dates: "Jan 2026 – Present",
     bullets: [
-      "Found 100+ LLM failures and hallucinations by stress-testing a multimodal generative AI model on visual-reasoning prompts.",
-      "Evaluated model quality on flagged edge cases by tracing root causes and writing training data.",
+      "I tested how an AI model reasoned about images and documented more than 100 failures and hallucinations.",
+      "I looked at why the model got those cases wrong and wrote training examples around them.",
     ],
     aside: "",
     rank: "B-Class",
@@ -148,18 +148,13 @@ export const experiences: Experience[] = [
   },
 ];
 
-export const aboutBio = [
-  "I study computer science at UT Dallas and expect to graduate in 2028.",
-  "I’ve built Python pipelines that bring multiple data sources into one database, tested where multimodal AI models fail, and helped build a real-time multiplayer game with a conversational AI player. I also edit videos for YouTube creators.",
-] as const;
-
 export const projects: Project[] = [
   {
     id: "amuse-us",
     title: "aMuse-Us",
     subtitle: "Multiplayer AI Social-Deduction Game · HackTX, 2026",
     description:
-      "Co-built a real-time game with a conversational AI player (44 commits across a team of 4). React/TypeScript frontend, Node/Socket.IO server, and the AI player.",
+      "Our team of four built a social deduction game where one of the players is an AI you can talk to. We used React and TypeScript for the interface and Node.js with Socket.IO to keep the game in sync.",
     tags: ["React", "TypeScript", "Node.js", "Socket.IO", "Conversational AI"],
     github: "https://github.com/Sourpatchdurpy/aMuse-Us",
     demo: null,
@@ -171,7 +166,7 @@ export const projects: Project[] = [
     subtitle:
       "AI-Driven Meme Intelligence for Marketing Research · HackUTD, Nov 2025",
     description:
-      "Shipped real-time trend analysis in 24 hours by chaining the open NVIDIA Nemotron-Nano-4B-v1.1 model, Google Cloud OCR, and web scraping into a multimodal pipeline in Google Colab.",
+      "At HackUTD, we had 24 hours to build a tool that could spot meme trends as they happened. It scraped posts, read text in images with Google Cloud OCR, and analyzed the results with NVIDIA Nemotron in Google Colab.",
     tags: ["LLMs", "OCR", "Multimodal", "Nemotron", "Google Cloud"],
     github: "https://github.com/tylerle29/Memotron",
     demo: null,
@@ -182,7 +177,7 @@ export const projects: Project[] = [
     title: "NHL Expected Goals (xG) & GSAx Analytics",
     subtitle: "Sports Analytics Club at UTD",
     description:
-      "Custom xG model and goaltender analysis with shot maps and goalie visuals.",
+      "I used NHL play-by-play data to estimate how likely each shot was to go in. Shot maps make it easier to see where the chances came from and how each goalie performed.",
     tags: [
       "Python",
       "pandas",
@@ -200,7 +195,7 @@ export const projects: Project[] = [
     title: "Automated Defense Intelligence Pipeline",
     subtitle: "Small Business Consulting Corp. & The Data Mine",
     description:
-      "Expanded database coverage across 5 intelligence sources by building Python ETL pipelines.",
+      "I built Python pipelines to pull data from 5 intelligence sources and load it into one database.",
     tags: ["Python", "ETL", "SQL"],
     github: null,
     demo: null,
@@ -212,7 +207,7 @@ export const projects: Project[] = [
     subtitle:
       "User-Following & Obstacle-Evasion Robot · Personal Project, Jul 2024",
     description:
-      "Programmed an Arduino robot with ultrasonic sensors that navigated obstacles autonomously in real-world trials.",
+      "I programmed an Arduino robot to follow a person and use ultrasonic sensors to steer around obstacles. I tested it in real-world trials.",
     tags: ["Arduino", "Sensors", "Robotics"],
     github: null,
     demo: null,

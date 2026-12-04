@@ -8,7 +8,7 @@ import PitchReplay from "@/components/portfolio/PitchReplay";
 import ProjectArtwork from "@/components/portfolio/ProjectArtwork";
 import SkillsExplorer from "@/components/portfolio/SkillsExplorer";
 import PortfolioChat from "@/components/portfolio/PortfolioChat";
-import { personality } from "@/data/content";
+import { aboutBio, personality } from "@/data/content";
 import { useStudioMotion } from "@/hooks/useStudioMotion";
 import {
   certifications,
@@ -16,7 +16,6 @@ import {
   experiences,
   portfolioLinks,
   projects,
-  aboutBio,
 } from "@/data/portfolio";
 
 const PlayableMatch = lazy(() => import("@/components/portfolio/match/PlayableMatch"));
@@ -242,7 +241,6 @@ export default function Home() {
               </header>
               <div className="studio-wrap studio-hero-inner">
                 <h1 id="hero-name"><span>SANJEY</span>{" "}<span>MANIAN</span></h1>
-                <p className="studio-hero-copy">I build LLM systems, data pipelines, and real-time applications.</p>
               </div>
               <div className="studio-wrap studio-cover-footer">
                 <div className="studio-cover-links">
