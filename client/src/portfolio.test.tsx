@@ -24,7 +24,7 @@ describe("Portfolio content and static delivery", () => {
     ).toHaveLength(5);
     expect(
       experiences.find(e => e.role === "Account Manager")?.bullets
-    ).toHaveLength(0);
+    ).toEqual([expect.stringContaining("Fulfillment by Amazon")]);
     expect(experiences.at(-1)?.dates).toBe("Jan 2020 – Present");
     expect(
       projects

@@ -131,7 +131,9 @@ export const experiences: Experience[] = [
     type: "Full-time",
     location: "Remote",
     dates: "Sep 2023 – Present",
-    bullets: [],
+    bullets: [
+      "I manage the Amazon account for an online retail business. We use Fulfillment by Amazon (FBA), so Amazon handles order fulfillment.",
+    ],
     rank: "C-Class",
     lens: "creative",
   },
@@ -141,8 +143,10 @@ export const experiences: Experience[] = [
     type: "Part-time",
     location: "Remote, United States",
     dates: "Jan 2020 – Present",
-    bullets: ["Skills: Search Engine Optimization (SEO), Analytical Skills."],
-    aside: "Origin Story",
+    bullets: [
+      "I edit videos for YouTube creators and have been doing that work since 2020.",
+      "The role also involves search engine optimization (SEO) and analytics alongside the editing itself.",
+    ],
     rank: "C-Class",
     lens: "creative",
   },
