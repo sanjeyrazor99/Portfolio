@@ -7,7 +7,6 @@ import { portfolioBase } from "@/lib/portfolioBase";
 
 export default function ProfessionalCover() {
   const cover = useRef<HTMLElement>(null);
-  const hero = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [aboutVisible, setAboutVisible] = useState(false);
   const [staticLayout, setStaticLayout] = useState(false);
@@ -40,11 +39,13 @@ export default function ProfessionalCover() {
   }, []);
 
   useEffect(() => {
-    if (!hero.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!stage.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const context = gsap.context(() => {
-      gsap.timeline().from(".professional-name", { y: 32, autoAlpha: 0, duration: 1.1, ease: "power3.out" })
-        .from(".professional-cover-detail", { y: 12, autoAlpha: 0, duration: .65, stagger: .1, ease: "power2.out" }, "-=.45");
-    }, hero.current);
+      gsap.timeline({ defaults: { ease: "power3.out" } })
+        .from(".professional-topbar > *", { y: -10, autoAlpha: 0, duration: .65, stagger: .08 }, 0)
+        .from(".professional-name", { y: 38, autoAlpha: 0, duration: 1.15 }, .16)
+        .from(".professional-cover-detail", { y: 16, autoAlpha: 0, duration: .7, stagger: .12 }, "-=.65");
+    }, stage.current);
     return () => context.revert();
   }, []);
 
@@ -56,7 +57,7 @@ export default function ProfessionalCover() {
         <p>Plano, Texas</p>
         {portfolioLinks.resume && <a className="professional-resume" href={portfolioBase + portfolioLinks.resume.slice(1)} download>Résumé <ArrowUpRight size={15} /></a>}
       </header>
-      <section ref={hero} className="studio-hero professional-hero" aria-labelledby="hero-name" inert={aboutVisible && !staticLayout}>
+      <section className="studio-hero professional-hero" aria-labelledby="hero-name" inert={aboutVisible && !staticLayout}>
         <div className="professional-cover-footer studio-wrap">
           <div className="professional-cover-meta">
             <div className="professional-cover-detail"><p>AI &amp; Data Engineer</p><p>{chatProfile.availability}</p></div>
@@ -66,11 +67,9 @@ export default function ProfessionalCover() {
         </div>
       </section>
       <section id="about-panel" className="professional-about studio-wrap" aria-labelledby="about-heading" inert={!aboutVisible && !staticLayout}>
-        <div className="professional-about-identity">
-          <h2 id="about-heading">About me</h2>
-          <div className="professional-about-art" aria-hidden="true" />
-        </div>
+        <h2 id="about-heading">About me</h2>
         <div className="professional-about-copy">{aboutBio.map(paragraph => <p key={paragraph}>{paragraph}</p>)}</div>
+        <div className="professional-about-identity" aria-hidden="true"><div className="professional-about-art" /></div>
       </section>
     </div>
   </section>;

@@ -1,6 +1,7 @@
 import { portfolioBase } from "@/lib/portfolioBase";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Check, CircleDot, Copy, Film, Layers, Menu, Tv } from "lucide-react";
+import gsap from "gsap";
+import { ArrowDownRight, ArrowUpRight, BriefcaseBusiness, Check, CircleDot, Code2, Copy, Film, House, Layers, Menu, MessageCircle, Moon, Sparkles, Sun, Tv, UserRound } from "lucide-react";
 import ParticlePortrait from "@/components/portfolio/ParticlePortrait";
 import ProfessionalCover from "@/components/portfolio/ProfessionalCover";
 import FavoriteWallpapers from "@/components/portfolio/FavoriteWallpapers";
@@ -21,6 +22,7 @@ import {
 } from "@/data/portfolio";
 
 const PlayableMatch = lazy(() => import("@/components/portfolio/match/PlayableMatch"));
+const PlayableGalaxy = lazy(() => import("@/components/portfolio/galaxy/PlayableGalaxy"));
 
 const links = [
   ["About", "#about"],
@@ -29,6 +31,16 @@ const links = [
   ["Skills", "#skills"],
   ["Personality", "#personality"],
   ["Chat", "#contact"],
+] as const;
+
+const professionalLinks = [
+  { label: "Home", short: "Home", href: "#home", Icon: House },
+  { label: "About", short: "About", href: "#about", Icon: UserRound },
+  { label: "Projects", short: "Work", href: "#projects", Icon: Layers },
+  { label: "Experience", short: "Career", href: "#experience", Icon: BriefcaseBusiness },
+  { label: "Technical skills", short: "Skills", href: "#skills", Icon: Code2 },
+  { label: "Beyond work", short: "Beyond", href: "#personality", Icon: Sparkles },
+  { label: "Contact", short: "Contact", href: "#contact", Icon: MessageCircle },
 ] as const;
 
 type ProjectKind = (typeof projects)[number]["kind"];
@@ -131,36 +143,103 @@ export default function Home({ professional = false }: { professional?: boolean 
 
   useEffect(() => {
     let frame = 0;
+    let navigation: gsap.core.Tween | undefined;
+    const root = studio.current;
+    const cancelNavigation = () => { navigation?.kill(); navigation = undefined; };
+    function moveTo(target: HTMLElement, smooth: boolean) {
+      cancelNavigation();
+      if (!professional) {
+        target.scrollIntoView({ behavior: smooth ? "auto" : "instant" });
+        return;
+      }
+      const experienceRole = target.matches(".professional-experience-role");
+      if (experienceRole) {
+        window.dispatchEvent(new Event("portfolio:experience-role"));
+        const section = document.getElementById("experience");
+        if (section && !target.closest(".professional-experience-run[data-static=true]")) target = section;
+      }
+      const immersiveExperience = target.id === "experience";
+      const padding = immersiveExperience ? 0 : parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+      const top = target.id === "home" ? 0 : Math.max(0, target.getBoundingClientRect().top + window.scrollY - padding - margin);
+      const position = { top: window.scrollY };
+      if (!smooth || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        window.scrollTo({ top, behavior: "instant" });
+        return;
+      }
+      navigation = gsap.to(position, {
+        top,
+        duration: Math.min(1.25, Math.max(.52, Math.abs(top - position.top) / 2200)),
+        ease: "power2.inOut",
+        onUpdate: () => window.scrollTo({ top: position.top, behavior: "instant" }),
+        onComplete: () => { navigation = undefined; },
+      });
+    }
+    function handleAnchor(event: MouseEvent) {
+      if (!professional || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
+      const href = link?.getAttribute("href");
+      if (!href || href === "#main") return;
+      const target = document.getElementById(href.slice(1));
+      if (!target) return;
+      event.preventDefault();
+      if (location.hash !== href) history.pushState(null, "", href);
+      if (href === "#experience") window.dispatchEvent(new Event("portfolio:experience-role"));
+      moveTo(target, true);
+    }
     function revealLinkedProject(event?: HashChangeEvent) {
       const id = location.hash.slice(1);
       const project = projects.find(item => id === "project-" + item.id);
       if (!project) return;
       setMatchView("standard");
       const waypoint = document.getElementById(id);
-      // Existing anchors already receive native scroll navigation. Repeating it
-      // during hashchange can restart the smooth scroll at a different offset.
       if (professional && event && waypoint) return;
       if (!waypoint) {
         setProjectKind("all");
         setQuery("");
       }
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: event ? "auto" : "instant" }));
+      frame = requestAnimationFrame(() => {
+        const target = document.getElementById(id);
+        if (target) moveTo(target, !!event);
+      });
     }
     const initialChapter = location.hash.slice(1);
     if (links.some(([, href]) => href === location.hash)) {
       frame = requestAnimationFrame(() => {
-        document.getElementById(initialChapter)?.scrollIntoView({ behavior: "instant" });
+        const target = document.getElementById(initialChapter);
+        if (target) moveTo(target, false);
+      });
+    } else if (professional && /^experience-role-\d+$/.test(initialChapter)) {
+      frame = requestAnimationFrame(() => {
+        const target = document.getElementById(initialChapter);
+        if (target) moveTo(target, false);
       });
     } else {
       revealLinkedProject();
     }
+    const interruptKey = (event: KeyboardEvent) => {
+      if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) cancelNavigation();
+    };
+    if (professional) {
+      root?.addEventListener("click", handleAnchor);
+      window.addEventListener("wheel", cancelNavigation, { passive: true });
+      window.addEventListener("touchstart", cancelNavigation, { passive: true });
+      window.addEventListener("keydown", interruptKey);
+      window.addEventListener("popstate", cancelNavigation);
+    }
     window.addEventListener("hashchange", revealLinkedProject);
     return () => {
+      root?.removeEventListener("click", handleAnchor);
+      window.removeEventListener("wheel", cancelNavigation);
+      window.removeEventListener("touchstart", cancelNavigation);
+      window.removeEventListener("keydown", interruptKey);
+      window.removeEventListener("popstate", cancelNavigation);
       window.removeEventListener("hashchange", revealLinkedProject);
       cancelAnimationFrame(frame);
+      cancelNavigation();
     };
-  }, []);
+  }, [professional]);
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const visibleProjects = projects.filter(project => {
     const text = [project.title, project.subtitle, project.description, ...project.tags].join(" ").toLowerCase();
@@ -191,13 +270,19 @@ export default function Home({ professional = false }: { professional?: boolean 
           </filter>
         </defs>
       </svg>
-      <nav className="studio-chapter-dock" aria-label="Portfolio sections">
-        <a href="#home" aria-current={chapter === "home" ? "location" : undefined}>Home</a>
-        {links.map(([label, href]) => (
-          <a key={href} href={href} aria-current={chapter === href.slice(1) ? "location" : undefined}>{label}</a>
-        ))}
-        <button type="button" className="studio-theme-toggle" onClick={toggleTheme} aria-pressed={theme === "dark"} aria-label="Dark theme">
-          {theme === "dark" ? "Dark" : "Light"}
+      <nav className={professional ? "studio-chapter-dock professional-dock" : "studio-chapter-dock"} aria-label="Portfolio sections">
+        {professional ? professionalLinks.map(({ label, short, href, Icon }) => (
+          <a key={href} href={href} aria-label={label} aria-current={chapter === href.slice(1) ? "location" : undefined}>
+            <Icon size={16} strokeWidth={1.6} aria-hidden="true" /><span className="professional-dock-label professional-dock-label-wide">{label}</span><span className="professional-dock-label professional-dock-label-compact">{short}</span>
+          </a>
+        )) : <>
+          <a href="#home" aria-current={chapter === "home" ? "location" : undefined}>Home</a>
+          {links.map(([label, href]) => (
+            <a key={href} href={href} aria-current={chapter === href.slice(1) ? "location" : undefined}>{label}</a>
+          ))}
+        </>}
+        <button type="button" className="studio-theme-toggle" onClick={toggleTheme} aria-pressed={theme === "dark"} aria-label="Dark theme" title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
+          {professional ? theme === "dark" ? <Moon size={17} strokeWidth={1.6} aria-hidden="true" /> : <Sun size={17} strokeWidth={1.6} aria-hidden="true" /> : theme === "dark" ? "Dark" : "Light"}
         </button>
       </nav>
       <a className="studio-skip" href="#main">Skip to content</a>
@@ -289,7 +374,7 @@ export default function Home({ professional = false }: { professional?: boolean 
                   <button type="button" onClick={() => {
                     if (supportsPitchCanvas()) setMatchView("play");
                     else setMatchUnavailable(true);
-                  }}>Play the 3D match</button>
+                  }}>{professional ? "Play galaxy shooter" : "Play the 3D match"}</button>
                 </div>
               )}
               {!playMatch && matchUnavailable && <p role="status">WebGL is unavailable. You can browse all projects below.</p>}
@@ -314,8 +399,8 @@ export default function Home({ professional = false }: { professional?: boolean 
               <p className="studio-gallery-count" role="status">{visibleProjects.length} of {projects.length} projects</p>
               </>}
             </aside>
-            {playMatch ? <Suspense fallback={<p role="status">Loading the stadium…</p>}>
-              <PlayableMatch onExit={() => setMatchView("standard")} />
+            {playMatch ? <Suspense fallback={<p role="status">{professional ? "Launching mission…" : "Loading the stadium…"}</p>}>
+              {professional ? <PlayableGalaxy theme={theme} onExit={() => setMatchView("standard")} /> : <PlayableMatch onExit={() => setMatchView("standard")} />}
             </Suspense> : <div id="project-carousel" className="studio-projects">
               {visibleProjects.map(project => {
                 const { stages } = projectVisuals[project.kind];
@@ -380,7 +465,7 @@ export default function Home({ professional = false }: { professional?: boolean 
             </header>
             <ul className="personality-interests">
               {personality.interests.map(({ id, title }) => (
-                <FavoriteWallpapers key={id} kind={id} title={title} icon={personalityIcons[id]} />
+                <FavoriteWallpapers key={id} kind={id} title={title} icon={personalityIcons[id]} professional={professional} />
               ))}
             </ul>
           </div>

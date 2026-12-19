@@ -1,0 +1,163 @@
+import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { Maximize, Minimize, RotateCcw, Crosshair } from "lucide-react";
+import { matchProjects } from "@/data/projects";
+import { PitchCanvasBoundary } from "../PitchBall";
+import ProjectModal from "../match/ProjectModal";
+import type { GalaxyTheme } from "./appearance";
+import GalaxyScene from "./GalaxyScene";
+import { advanceGalaxy, createGalaxy, targetShield, type GalaxyControls, type GalaxyPhase } from "./game";
+
+export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; onExit: () => void }) {
+  const [game] = useState(createGalaxy);
+  const [phase, setPhase] = useState<GalaxyPhase>("flight");
+  const [shield, setShield] = useState(targetShield);
+  const [unlocked, setUnlocked] = useState(0);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [fullscreenError, setFullscreenError] = useState(false);
+  const [visible, setVisible] = useState(true);
+  const region = useRef<HTMLDivElement>(null);
+  const cursor = useRef<HTMLSpanElement>(null);
+  const input = useRef<GalaxyControls>({ keys: new Set(), pointer: null, firing: false, shot: false });
+
+  useEffect(() => {
+    const node = region.current;
+    if (node) window.scrollTo({ top: scrollY + node.getBoundingClientRect().top, behavior: "instant" });
+    node?.focus({ preventScroll: true });
+    const observer = new IntersectionObserver(([entry]) => {
+      setVisible(entry.isIntersecting);
+      if (!entry.isIntersecting) {
+        input.current.keys.clear();
+        input.current.firing = false;
+        input.current.shot = false;
+      }
+    });
+    if (node) observer.observe(node);
+    const change = () => setFullscreen(document.fullscreenElement === node);
+    document.addEventListener("fullscreenchange", change);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("fullscreenchange", change);
+    };
+  }, []);
+
+  function clearInput() {
+    input.current.keys.clear();
+    input.current.firing = false;
+    input.current.shot = false;
+  }
+
+  function resume() {
+    advanceGalaxy(game);
+    clearInput();
+    setShield(game.shield);
+    setPhase(game.phase);
+    requestAnimationFrame(() => region.current?.focus({ preventScroll: true }));
+  }
+
+  function restart() {
+    const fresh = createGalaxy();
+    Object.assign(game, fresh);
+    clearInput();
+    input.current.pointer = null;
+    setShield(targetShield);
+    setUnlocked(0);
+    setPhase("flight");
+    requestAnimationFrame(() => region.current?.focus({ preventScroll: true }));
+  }
+
+  async function toggleFullscreen() {
+    const node = region.current;
+    if (!node) return;
+    try {
+      setFullscreenError(false);
+      if (document.fullscreenElement === node) await document.exitFullscreen();
+      else await node.requestFullscreen();
+      node.focus({ preventScroll: true });
+    } catch {
+      setFullscreenError(true);
+    }
+  }
+
+  function aim(event: PointerEvent<HTMLDivElement>) {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - bounds.left) / bounds.width;
+    const y = (event.clientY - bounds.top) / bounds.height;
+    input.current.pointer = [x * 2 - 1, 1 - y * 2];
+    if (cursor.current) {
+      cursor.current.style.left = `${x * 100}%`;
+      cursor.current.style.top = `${y * 100}%`;
+      cursor.current.dataset.visible = "true";
+    }
+  }
+
+  return <div ref={region} className="play-match galaxy-game" data-match-theme={theme} tabIndex={0} aria-label="Playable galaxy portfolio"
+    onKeyDown={event => {
+      if (event.target !== event.currentTarget) return;
+      const key = event.key.toLowerCase();
+      if (key === "escape") { if (!document.fullscreenElement) onExit(); return; }
+      if (!["w","a","s","d","arrowup","arrowleft","arrowdown","arrowright"," "].includes(key)) return;
+      event.preventDefault();
+      input.current.keys.add(key);
+      if (key !== " ") {
+        input.current.pointer = null;
+        if (cursor.current) delete cursor.current.dataset.visible;
+      }
+    }}
+    onKeyUp={event => input.current.keys.delete(event.key.toLowerCase())} onBlur={clearInput}>
+    <div className="galaxy-scene"
+      onPointerMove={event => { if (phase === "flight") aim(event); }}
+      onPointerDown={event => {
+        if (phase !== "flight" || event.button !== 0) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        region.current?.focus({ preventScroll: true });
+        aim(event);
+        input.current.firing = true;
+        input.current.shot = true;
+      }}
+      onPointerUp={() => { input.current.firing = false; }}
+      onPointerCancel={() => { input.current.firing = false; }}
+      onLostPointerCapture={() => { input.current.firing = false; }}
+      onPointerLeave={() => { if (cursor.current) delete cursor.current.dataset.visible; }}>
+      <PitchCanvasBoundary>
+        <GalaxyScene game={game} input={input} theme={theme} visible={visible} onHit={setShield} onUnlock={index => {
+          clearInput();
+          setUnlocked(index + 1);
+          setPhase("project");
+        }} />
+      </PitchCanvasBoundary>
+      {phase === "flight" && <span ref={cursor} className="galaxy-crosshair" aria-hidden="true"><Crosshair size={28} strokeWidth={1.2} /></span>}
+    </div>
+    <header className="galaxy-hud">
+      <div className="galaxy-title"><span>Selected work</span><h3>Galaxy</h3></div>
+      <div className="galaxy-mission-progress" aria-label={`${unlocked} of ${matchProjects.length} projects unlocked`}>
+        <span>{unlocked} / {matchProjects.length}</span>
+        <div aria-hidden="true">{matchProjects.map((project, index) => <i key={project.id} data-unlocked={index < unlocked} />)}</div>
+        <small>Projects unlocked</small>
+      </div>
+      <div className="galaxy-options">
+        <button type="button" onClick={toggleFullscreen} aria-pressed={fullscreen}>{fullscreen ? <Minimize size={16} /> : <Maximize size={16} />}<span>{fullscreen ? "Exit fullscreen" : "Fullscreen"}</span></button>
+        <button type="button" onClick={onExit}>Scroll projects</button>
+      </div>
+    </header>
+    {fullscreenError && <p className="play-match-fullscreen-error" role="status">Fullscreen is unavailable in this browser.</p>}
+    {phase === "flight" && <>
+      <div className="galaxy-target" aria-live="polite"><span>Target {game.index + 1}</span><strong>{matchProjects[game.index].title}</strong>
+        <div className="galaxy-shield" aria-label={`Shield ${shield} of ${targetShield}`}>{Array.from({length: targetShield}, (_, index) => <i key={index} data-active={index < shield} />)}</div>
+      </div>
+      <p className="galaxy-controls"><span className="galaxy-controls-desktop">Move with WASD or arrows. Aim with your cursor and hold to fire, or press Space.</span><span className="galaxy-controls-touch">Drag to aim. Hold the screen or Fire to shoot.</span></p>
+      <button className="galaxy-fire" type="button" onPointerDown={event => {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        input.current.firing = true;
+        input.current.shot = true;
+      }} onPointerUp={() => { input.current.firing = false; }} onPointerCancel={() => { input.current.firing = false; }}
+        onLostPointerCapture={() => { input.current.firing = false; }} onClick={() => { input.current.shot = true; region.current?.focus({ preventScroll: true }); }}>
+        <Crosshair size={18} /> Fire
+      </button>
+    </>}
+    {phase === "project" && <ProjectModal theme={theme} index={Math.max(0, unlocked - 1)} onContinue={resume} continueLabel="Continue mission" />}
+    {phase === "complete" && <div className="galaxy-complete" role="status">
+      <h3>Mission complete</h3><p>All {matchProjects.length} projects unlocked.</p>
+      <button type="button" onClick={restart}><RotateCcw size={16} /> Play again</button>
+    </div>}
+  </div>;
+}

@@ -7,44 +7,9 @@ import { animateProjectParticles } from "./projectParticleMotion";
 
 const chapters = ["about", "projects", "experience", "skills", "personality", "contact"] as const;
 type Chapter = typeof chapters[number];
-const chapterTitles: Record<Chapter, string> = {
-  about: "About me", projects: "Selected work", experience: "Experience",
-  skills: "Technical skills", personality: "Beyond work", contact: "Let’s talk.",
-};
-
 function random(index: number) {
   const value = Math.sin(index * 127.1 + 311.7) * 43758.5453;
   return value - Math.floor(value);
-}
-
-function makeTextShape(text: string, count: number, centerY: number) {
-  const mask = document.createElement("canvas");
-  mask.width = 520;
-  mask.height = 112;
-  const context = mask.getContext("2d");
-  const shape = new Float32Array(count * 3);
-  if (!context) return shape;
-  context.font = '600 80px "Space Grotesk", Arial, sans-serif';
-  context.fillStyle = "white";
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.fillText(text, mask.width / 2, mask.height / 2, mask.width * .9);
-  const pixels = context.getImageData(0, 0, mask.width, mask.height).data;
-  const letters: number[] = [];
-  for (let y = 0; y < mask.height; y++) {
-    for (let x = 0; x < mask.width; x++) {
-      if (pixels[(y * mask.width + x) * 4 + 3] > 110) letters.push(y * mask.width + x);
-    }
-  }
-  for (let i = 0; i < count; i++) {
-    const pixel = letters[Math.floor(random(i + 701) * letters.length)] ?? 0;
-    const x = pixel % mask.width;
-    const y = Math.floor(pixel / mask.width);
-    shape[i * 3] = (x / mask.width - .5) * (centerY === 0 ? 4.6 : 5.6);
-    shape[i * 3 + 1] = centerY + (.5 - y / mask.height) * 1.2;
-    shape[i * 3 + 2] = (random(i + 702) - .5) * .025;
-  }
-  return shape;
 }
 
 // The paths are sampled into points, so every symbol shares the portrait's
@@ -73,12 +38,6 @@ type ParticleArt = keyof typeof particleArt;
 
 const chapterArt: Record<Chapter, ParticleArt> = {
   about: "about", projects: "code", experience: "timeline", skills: "code", personality: "soccer", contact: "contact",
-};
-const roleArt: Record<string, ParticleArt> = {
-  "EAA Data Engineer Intern": "pipeline", "Engineer / Researcher": "analytics",
-  "Events / Video Editor Officer": "film", Barista: "cup",
-  "Undergraduate Data Science Researcher": "research", "AI Trainer & Data Annotator": "neural",
-  "Account Manager": "package", "Video Editor": "film",
 };
 const interestArt: Record<string, ParticleArt> = {
   soccer: "soccer", movies: "film", tv: "tv", anime: "anime",
@@ -131,25 +90,15 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
     const geometry = new THREE.BufferGeometry();
     const material = new THREE.PointsMaterial({ size: .058, vertexColors: true, transparent: true, opacity: 1, sizeAttenuation: true });
     material.onBeforeCompile = shader => {
-      shader.vertexShader = "attribute float tileSize;\n" + shader.vertexShader.replace(
+      shader.vertexShader = "attribute float tileSize;\nattribute float pointOpacity;\nvarying float particleAlpha;\n" + shader.vertexShader.replace(
         "gl_PointSize = size;",
-        "gl_PointSize = size * tileSize;"
+        "gl_PointSize = size * tileSize; particleAlpha = pointOpacity;"
       );
+      shader.fragmentShader = "varying float particleAlpha;\n" + shader.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.a *= particleAlpha;");
     };
     const points = new THREE.Points(geometry, material);
     points.frustumCulled = false;
     scene.add(points);
-    const headingGeometry = new THREE.BufferGeometry();
-    const headingMaterial = material.clone();
-    headingMaterial.onBeforeCompile = material.onBeforeCompile;
-    const headingPoints = new THREE.Points(headingGeometry, headingMaterial);
-    headingPoints.frustumCulled = false;
-    scene.add(headingPoints);
-    let headingPositions = new Float32Array();
-    let headingStart = 0;
-    let headingBlend = 0;
-    let activeHeading: HTMLElement | undefined;
-    const transformedPoint = new THREE.Vector3();
     const atmosphereGeometry = new THREE.BufferGeometry();
     const atmospherePositions = new Float32Array(900 * 3);
     for (let i = 0; i < atmospherePositions.length; i += 3) {
@@ -168,6 +117,20 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
     let portrait = new Float32Array();
     let positions = new Float32Array();
     let animatedProject = new Float32Array();
+    let sphere = new Float32Array();
+    let sphereGroups = new Uint8Array();
+    let sphereHighlights = new Float32Array();
+    let sphereDispersion = new Float32Array();
+    const careerCenters = experiences.map((_, index) => {
+      const angle = (index + .5) / experiences.length * Math.PI * 2;
+      const y = index % 2 === 0 ? .48 : -.48;
+      const ring = Math.sqrt(1 - y * y);
+      return new THREE.Vector3(Math.cos(angle) * ring, y, Math.sin(angle) * ring).multiplyScalar(1.88);
+    });
+    let careerFormation = new Float32Array();
+    let pointOpacities = new Float32Array();
+    let careerWeight = 0;
+    let sphereOpening = 0;
     let playingProjectId = "";
     let projectSeconds = 0;
     let tunnel = new Float32Array();
@@ -175,9 +138,7 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
     let backgroundScale = 1;
     let flight = 0;
     let targets: Partial<Record<Chapter, Float32Array>> = {};
-    let titles: Partial<Record<Chapter, Float32Array>> = {};
     const projectTargets = new Map<string, Float32Array>();
-    const roleTargets: Float32Array[] = [];
     const interestTargets = new Map<string, Float32Array>();
     const artTargets = new Map<ParticleArt, Float32Array>();
     const skillTargets = new Map<string, Float32Array>();
@@ -186,6 +147,9 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
     let mouseX = 0;
     let mouseY = 0;
     let elapsed = 0;
+    let previousScroll = Math.max(0, scrollY);
+    let scrollMotion = 0;
+    let scrollPhase = previousScroll * .006;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const entrance = { spread: 1 };
     let entranceTween: gsap.core.Tween | undefined;
@@ -290,27 +254,38 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
       }
       targets = Object.fromEntries(chapters.map(name => [name, artTargets.get(chapterArt[name])]));
       animatedProject = new Float32Array(positions.length);
-      const headingCount = Math.floor(count * .3);
-      headingStart = count - headingCount;
-      headingPositions = new Float32Array(headingCount * 3);
-      titles = Object.fromEntries(chapters.map(name => {
-        const title = makeTextShape(chapterTitles[name], headingCount, 0);
-        let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
-        for (let i = 0; i < title.length; i += 3) {
-          left = Math.min(left, title[i]); right = Math.max(right, title[i]);
-          bottom = Math.min(bottom, title[i + 1]); top = Math.max(top, title[i + 1]);
+      sphere = new Float32Array(positions.length);
+      careerFormation = new Float32Array(positions.length);
+      sphereGroups = new Uint8Array(count);
+      sphereHighlights = new Float32Array(count);
+      sphereDispersion = new Float32Array(count);
+      // Equal-area samples give the globe a consistent density as it rotates.
+      for (let index = 0; index < count; index++) {
+        const height = 1 - 2 * (index + .5) / count;
+        const angle = index * Math.PI * (3 - Math.sqrt(5));
+        const ring = Math.sqrt(1 - height * height);
+        const radius = 1.76 + random(index + 882) * .15;
+        sphere[index * 3] = ring * Math.cos(angle) * radius;
+        sphere[index * 3 + 1] = height * radius;
+        sphere[index * 3 + 2] = ring * Math.sin(angle) * radius;
+        let nearest = 0;
+        let nearestDistance = Infinity;
+        for (let group = 0; group < careerCenters.length; group++) {
+          const center = careerCenters[group];
+          const distance = (center.x - sphere[index * 3]) ** 2 + (center.y - sphere[index * 3 + 1]) ** 2 + (center.z - sphere[index * 3 + 2]) ** 2;
+          if (distance < nearestDistance) {
+            nearestDistance = distance;
+            nearest = group;
+          }
         }
-        for (let i = 0; i < title.length; i += 3) {
-          title[i] = (title[i] - left) / Math.max(.01, right - left);
-          title[i + 1] = (title[i + 1] - bottom) / Math.max(.01, top - bottom);
-        }
-        return [name, title];
-      }));
+        sphereGroups[index] = nearest;
+        sphereHighlights[index] = Math.exp(-nearestDistance * 3.2);
+        sphereDispersion[index] = random(index * 3 + 742) * .85;
+      }
       const linkedChapter = location.hash.slice(1) as Chapter;
       const initialShape = targets[linkedChapter];
       if (initialShape && !motion.matches) positions.set(initialShape);
       for (const project of projects) projectTargets.set(project.id, artTargets.get(project.kind) ?? portrait);
-      for (const experience of experiences) roleTargets.push(artTargets.get(roleArt[experience.role] ?? "timeline") ?? portrait);
       skillTargets.set("saitama", artTargets.get("code") ?? portrait);
       skillTargets.set("garou", artTargets.get("neural") ?? portrait);
       skillTargets.set("creative", artTargets.get("film") ?? portrait);
@@ -326,10 +301,8 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
       geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
       geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
       geometry.setAttribute("tileSize", new THREE.Float32BufferAttribute(sizes, 1));
-      geometry.setDrawRange(0, headingStart);
-      headingGeometry.setAttribute("position", new THREE.BufferAttribute(headingPositions, 3).setUsage(THREE.DynamicDrawUsage));
-      headingGeometry.setAttribute("color", new THREE.Float32BufferAttribute(colors.slice(headingStart * 3), 3));
-      headingGeometry.setAttribute("tileSize", new THREE.Float32BufferAttribute(sizes.slice(headingStart), 1));
+      pointOpacities = new Float32Array(count).fill(1);
+      geometry.setAttribute("pointOpacity", new THREE.BufferAttribute(pointOpacities, 1).setUsage(THREE.DynamicDrawUsage));
       if (positions.length) element.dataset.ready = "true";
       if (motion.matches) entrance.spread = 0;
       else entranceTween = gsap.to(entrance, { spread: 0, duration: 1.65, ease: "power3.inOut" });
@@ -358,8 +331,6 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
     const sections = chapters.map(name => ({ name, element: document.getElementById(name) }));
     const interests = Array.from(document.querySelectorAll<HTMLElement>("#personality [data-interest]"));
     const easeChapter = gsap.parseEase("sine.inOut");
-    const headings = ["about-heading", "work-heading", "experience-heading", "skills-heading", "personality-heading", "contact-heading"].map(id => document.getElementById(id)).filter((heading): heading is HTMLElement => heading !== null);
-    const headingRange = document.createRange();
     const aboutArtwork = document.querySelector<HTMLElement>(".professional-about-art");
     const projectKinds = new Map(projects.map(project => [project.id, project.kind]));
     let previousFrame = performance.now();
@@ -373,9 +344,14 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
     let sectionTops: { name: Chapter; top: number }[] = [];
     let projectBounds: DOMRect | undefined;
     let aboutBounds: DOMRect | undefined;
-    let visibleHeading: HTMLElement | undefined;
-    let visibleHeadingBounds: DOMRect | undefined;
-    let previousHeadingBounds: DOMRect | undefined;
+    let roleBounds: DOMRect | undefined;
+    let careerCardBounds: DOMRect | undefined;
+    let activeRoleIndex = -1;
+    let requestedOpening = 0;
+    let careerYaw = 0;
+    const careerRun = document.querySelector<HTMLElement>(".professional-experience-run");
+    const careerLabels = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-career-label]"));
+    const markerWorld = new THREE.Vector3();
     let visibleInterest = "soccer";
     const readLayout = (now: number, activeChapter: string, projectId: string) => {
       const scroll = scrollY;
@@ -392,22 +368,13 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
       projectBounds = activeChapter === "projects" && projectId
         ? document.getElementById(`project-${projectId}`)?.querySelector<HTMLElement>("[data-particle-artwork]")?.getBoundingClientRect() : undefined;
       aboutBounds = aboutArtwork?.getBoundingClientRect();
-      visibleHeading = headings.find(candidate => {
-        if (candidate.closest("[inert]")) return false;
-        if (candidate.id === "about-heading" && (activeChapter !== "about" || staticAbout)) return false;
-        const bounds = candidate.getBoundingClientRect();
-        return bounds.width > 20 && bounds.height > 10 && bounds.top >= 12 && bounds.bottom <= innerHeight - 42;
-      });
-      if (visibleHeading) {
-        headingRange.selectNodeContents(visibleHeading);
-        visibleHeadingBounds = headingRange.getBoundingClientRect();
-        previousHeadingBounds = visibleHeadingBounds;
+      if (activeChapter === "experience") {
+        roleBounds = careerRun?.querySelector<HTMLElement>(".professional-career-sphere")?.getBoundingClientRect();
+        careerCardBounds = careerRun?.querySelector<HTMLElement>(".professional-experience-role[data-active=true]")?.getBoundingClientRect();
       } else {
-        visibleHeadingBounds = undefined;
-        if (activeHeading?.isConnected) {
-          headingRange.selectNodeContents(activeHeading);
-          previousHeadingBounds = headingRange.getBoundingClientRect();
-        }
+        roleBounds = undefined;
+        careerCardBounds = undefined;
+        requestedOpening = 0;
       }
       if (activeChapter === "personality") {
         const hovered = interests.find(interest => interest.matches(":hover, :focus-within"));
@@ -422,7 +389,18 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
       const frameBlend = (factor: number) => 1 - (1 - factor) ** frameStep;
       const { chapter: activeChapter, theme: activeTheme, activeProject: projectId } = current.current;
       const reduced = motion.matches;
+      const scroll = Math.max(0, scrollY);
+      const scrollDelta = scroll - previousScroll;
+      previousScroll = scroll;
+      const requestedMotion = reduced ? 0 : THREE.MathUtils.clamp(scrollDelta / (Math.max(1, frameStep) * innerHeight * .024), -1, 1);
+      scrollMotion += (requestedMotion - scrollMotion) * frameBlend(.14);
+      const scrollEnergy = Math.abs(scrollMotion);
+      scrollPhase += (scroll * .006 - scrollPhase) * frameBlend(.13);
       readLayout(now, activeChapter, projectId);
+      if (activeChapter === "experience") {
+        activeRoleIndex = Number(careerRun?.dataset.careerRole ?? -1);
+        requestedOpening = Number(careerRun?.dataset.careerOpen ?? 0);
+      }
       let from = "home";
       let to = "home";
       let transition = 0;
@@ -455,17 +433,78 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
         projectSeconds = 0;
       }
       if (!reduced && projectVisible && projectKind && projectShape) {
-        projectSeconds += frameStep / 60;
+        projectSeconds += frameStep / 60 + Math.min(Math.abs(scrollDelta), 80) * .002;
         animateProjectParticles(projectKind, projectShape, animatedProject, projectSeconds);
+      }
+      const roleVisible = !!(roleBounds && roleBounds.height > 0 && roleBounds.bottom > 65 && roleBounds.top < innerHeight - 65);
+      const sphereVisible = !!(roleBounds && roleBounds.height >= 150 && roleVisible);
+      careerWeight += ((activeChapter === "experience" && sphereVisible ? 1 : 0) - careerWeight) * frameBlend(.1);
+      if (sphereVisible && sphere.length) {
+        sphereOpening += (requestedOpening - sphereOpening) * frameBlend(.12);
+        const opening = THREE.MathUtils.smoothstep(sphereOpening, 0, 1);
+        const manualYaw = careerRun?.dataset.careerYaw;
+        const targetYaw = activeRoleIndex >= 0
+          ? (activeRoleIndex + .5) / experiences.length * Math.PI * 2 - Math.PI / 2
+          : manualYaw === undefined ? elapsed * .35 : Number(manualYaw);
+        const turn = Math.atan2(Math.sin(targetYaw - careerYaw), Math.cos(targetYaw - careerYaw));
+        careerYaw += turn * frameBlend(activeRoleIndex >= 0 ? .085 : .16);
+        if (careerRun) careerRun.dataset.careerCurrentYaw = String(careerYaw);
+        const cosine = Math.cos(careerYaw);
+        const sine = Math.sin(careerYaw);
+        const card = careerCardBounds;
+        const scale = Math.max(.1, points.scale.x);
+        const depth = .12;
+        const cardWorldHeight = 2 * (camera.position.z - depth * scale) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+        const cardWorldWidth = cardWorldHeight * camera.aspect;
+        const halfWidth = card ? (card.width / 2 + 8) / innerWidth * cardWorldWidth / scale : 2.3;
+        const halfHeight = card ? (card.height / 2 + 8) / innerHeight * cardWorldHeight / scale : 1.6;
+        const centerX = card ? ((card.left + card.width / 2) / innerWidth - .5) * cardWorldWidth / scale - points.position.x / scale : 0;
+        const centerY = card ? (.5 - (card.top + card.height / 2) / innerHeight) * cardWorldHeight / scale - points.position.y / scale : 0;
+        const perimeter = 4 * (halfWidth + halfHeight);
+        for (let i = 0; i < sphere.length; i += 3) {
+          const sx = sphere[i] * cosine + sphere[i + 2] * sine;
+          const sy = sphere[i + 1];
+          const sz = sphere[i + 2] * cosine - sphere[i] * sine;
+          if (opening < .001) {
+            careerFormation[i] = sx;
+            careerFormation[i + 1] = sy;
+            careerFormation[i + 2] = sz;
+            continue;
+          }
+          const index = i / 3;
+          const group = sphereGroups[index];
+          const selected = group === activeRoleIndex;
+          const framePoint = selected || index % 3 !== 1;
+          const dispersion = sphereDispersion[index];
+          const t = (index * .61803398875 % 1) * perimeter;
+          let tx: number;
+          let ty: number;
+          if (t < 2 * halfWidth) {
+            tx = -halfWidth + t;
+            ty = halfHeight;
+          } else if (t < 2 * (halfWidth + halfHeight)) {
+            tx = halfWidth;
+            ty = halfHeight - (t - 2 * halfWidth);
+          } else if (t < 4 * halfWidth + 2 * halfHeight) {
+            tx = halfWidth - (t - 2 * (halfWidth + halfHeight));
+            ty = -halfHeight;
+          } else {
+            tx = -halfWidth;
+            ty = -halfHeight + t - 4 * halfWidth - 2 * halfHeight;
+          }
+          const scatter = framePoint ? 1 + dispersion * .018 : 1.24 + dispersion * .60;
+          const targetDepth = framePoint ? depth + dispersion * .025 : -.6 - dispersion * .6;
+          // The selected cluster flies toward the viewer, then traces the
+          // rectangular edge of the role card; the remaining points disperse.
+          careerFormation[i] = THREE.MathUtils.lerp(sx, centerX + tx * scatter, opening);
+          careerFormation[i + 1] = THREE.MathUtils.lerp(sy, centerY + ty * scatter, opening);
+          careerFormation[i + 2] = THREE.MathUtils.lerp(sz, targetDepth, opening);
+        }
       }
       const shapeFor = (name: string) => {
         if (name === "projects") return !reduced && projectVisible && projectKind && projectShape
           ? animatedProject : projectShape ?? targets.projects ?? portrait;
-        if (name === "experience") {
-          const role = document.querySelector<HTMLElement>("#experience .studio-role-exhibit[data-active='true']");
-          const roleIndex = Number(role?.id.split("-").at(-1)) - 1;
-          return roleTargets[roleIndex] ?? targets.experience ?? portrait;
-        }
+        if (name === "experience") return sphereVisible && careerFormation.length ? careerFormation : sphere.length ? sphere : targets.experience ?? portrait;
         if (name === "skills") {
           const category = document.querySelector<HTMLElement>("#skills .studio-skills-explorer")?.dataset.skillCategory;
           return skillTargets.get(category ?? "") ?? targets.skills ?? portrait;
@@ -476,10 +515,10 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
       const fromShape = shapeFor(from);
       const toShape = shapeFor(to);
       const tunnelProgress = Math.sin(transition * Math.PI);
-      const requestedFlight = reduced ? 0 : tunnelProgress ** 1.5 * .56;
+      const requestedFlight = reduced ? 0 : tunnelProgress ** 1.5 * .53;
       flight += (requestedFlight - flight) * frameBlend(.085);
       const speed = reduced ? 1 : frameBlend(home && entrance.spread > 0 ? .018 + (1 - entrance.spread) * .07 : .10);
-      const travel = tunnelProgress * 4.5;
+      const travel = tunnelProgress * 5.0;
       const tunnelScale = 1 + tunnelProgress * .18;
       if (positions.length) {
         for (let i = 0; i < positions.length; i += 3) {
@@ -487,19 +526,27 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
           const x = THREE.MathUtils.lerp(fromShape[i], toShape[i], eased);
           const y = THREE.MathUtils.lerp(fromShape[i + 1], toShape[i + 1], eased);
           const z = THREE.MathUtils.lerp(fromShape[i + 2], toShape[i + 2], eased);
-          positions[i] += (THREE.MathUtils.lerp(x, tunnel[i] * tunnelScale, flight) - positions[i]) * speed;
-          positions[i + 1] += (THREE.MathUtils.lerp(y, tunnel[i + 1] * tunnelScale, flight) - positions[i + 1]) * speed;
-          positions[i + 2] += (THREE.MathUtils.lerp(z, tunnel[i + 2] + travel, flight) - positions[i + 2]) * speed;
+          // A scroll-driven ripple passes through the artwork and settles naturally.
+          const wave = Math.sin(y * 2.1 + x * .8 + scrollPhase) * scrollEnergy * (1 - homeWeight * .75);
+          positions[i] += (THREE.MathUtils.lerp(x + wave * .055, tunnel[i] * tunnelScale, flight) - positions[i]) * speed;
+          positions[i + 1] += (THREE.MathUtils.lerp(y + scrollMotion * .055 + wave * .065, tunnel[i + 1] * tunnelScale, flight) - positions[i + 1]) * speed;
+          positions[i + 2] += (THREE.MathUtils.lerp(z + wave * .29, tunnel[i + 2] + travel, flight) - positions[i + 2]) * speed;
+          const selected = sphereGroups[i / 3] === activeRoleIndex;
+          const highlight = sphereHighlights[i / 3] ?? 0;
+          const framePoint = selected || (i / 3) % 3 !== 1;
+          const shellOpacity = THREE.MathUtils.lerp(.44 + highlight * .56, framePoint ? 1 : .22, sphereOpening);
+          pointOpacities[i / 3] = 1 - careerWeight * (1 - shellOpacity);
         }
         geometry.attributes.position.needsUpdate = true;
+        geometry.attributes.pointOpacity.needsUpdate = true;
       }
       elapsed += reduced ? 0 : .011 * frameStep;
-      const rotation = about ? Math.sin(elapsed * .45) * .10 : home ? mouseX : (Math.sin(elapsed * .55) * .18 + mouseX * .5);
-      points.rotation.y += ((reduced ? 0 : rotation * (1 - flight)) - points.rotation.y) * frameBlend(.045);
-      points.rotation.x += ((reduced ? 0 : (about ? 0 : home ? mouseY : (.16 + mouseY)) * (1 - flight)) - points.rotation.x) * frameBlend(.045);
+      const rotation = (about ? Math.sin(elapsed * .45) * .10 : home ? mouseX : (Math.sin(elapsed * .55) * .18 + mouseX * .5)) + scrollMotion * .10 * (1 - homeWeight);
+      points.rotation.y += ((reduced || (activeChapter === "experience" && activeRoleIndex >= 0) ? 0 : rotation * (1 - flight)) - points.rotation.y) * frameBlend(.045);
+      points.rotation.x += ((reduced || (activeChapter === "experience" && activeRoleIndex >= 0) ? 0 : (about ? 0 : home ? mouseY : (.16 + mouseY + scrollMotion * .12)) * (1 - flight)) - points.rotation.x) * frameBlend(.045);
       const drift = home || about || reduced ? 0 : Math.sin(elapsed) * .13;
       const portraitYOffset = (camera.aspect >= .9 ? -.63 : .12) * homeWeight;
-      const visualBounds = about && !staticAbout ? aboutBounds : projectBounds;
+      const visualBounds = about && !staticAbout ? aboutBounds : activeChapter === "experience" ? roleBounds : projectBounds;
       const visualVisible = visualBounds && visualBounds.height > 0 && visualBounds.bottom > 80 && visualBounds.top < innerHeight - 80;
       const visibleHeight = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const visibleWidth = visibleHeight * camera.aspect;
@@ -510,54 +557,52 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
       points.position.x += ((visualVisible ? projectX : offset) * (1 - flight) - points.position.x) * frameBlend(.10);
       const portraitScale = camera.aspect < .9 ? 1.07 : 1.16;
       const formationScale = visualVisible
-        ? Math.min(visualBounds.width / innerWidth * visibleWidth / 4.35, visualBounds.height / innerHeight * visibleHeight / 3.1) * .81
+        ? Math.min(visualBounds.width / innerWidth * visibleWidth / 4.35, visualBounds.height / innerHeight * visibleHeight / (activeChapter === "experience" && sphereVisible ? 4.1 : 3.1)) * (activeChapter === "experience" ? 1.04 : .81)
         : backgroundScale;
       const targetScale = THREE.MathUtils.lerp(formationScale, portraitScale, homeWeight);
       const scale = THREE.MathUtils.lerp(points.scale.x, targetScale, frameBlend(.10));
       points.scale.setScalar(scale);
-      camera.position.z += ((restingCameraZ - flight * 1.60) - camera.position.z) * frameBlend(.12);
-      const contentOpacity = visualVisible ? .84 : activeChapter === "projects" ? .07 : camera.aspect < .9 ? .12 : activeChapter === "experience" || activeChapter === "skills" ? .16 : .24;
+      camera.position.z += ((restingCameraZ - flight * 1.60 - scrollEnergy * .23 * (1 - homeWeight)) - camera.position.z) * frameBlend(.12);
+      const contentOpacity = visualVisible ? .84 : activeChapter === "projects" || activeChapter === "experience" ? .065 : camera.aspect < .9 ? .15 : activeChapter === "skills" ? .19 : .26;
       const restingOpacity = THREE.MathUtils.lerp(contentOpacity, 1, Math.max(homeWeight, aboutWeight)) * (staticAbout ? 1 - aboutWeight : 1);
       material.opacity += (THREE.MathUtils.lerp(restingOpacity, .66, flight) - material.opacity) * frameBlend(.085);
-      material.size = THREE.MathUtils.lerp(.034, .058, homeWeight) + flight * .015;
-      material.color.set(activeTheme === "light" && !home && activeChapter !== "about" ? "#2b4c68" : "#ffffff");
-      // Reserve a portion of the same portrait particles for the visible heading.
-      // The remainder carries the section artwork, including the project illustration.
-      const heading = !reduced && element.dataset.ready ? visibleHeading : undefined;
-      if (heading && activeHeading !== heading) {
-        activeHeading?.removeAttribute("data-particle-heading");
-        activeHeading = heading;
-        headingBlend = 0;
-      }
-      if (!heading && activeHeading?.hasAttribute("data-particle-heading")) activeHeading.removeAttribute("data-particle-heading");
-      headingBlend += ((heading ? 1 : 0) - headingBlend) * frameBlend(.11);
-      if (!heading && headingBlend < .01) activeHeading = undefined;
-      if (heading && headingBlend > .85 && !heading.hasAttribute("data-particle-heading")) heading.dataset.particleHeading = "true";
-      const titleName = (activeHeading?.id === "about-heading" ? "about" : activeHeading?.closest<HTMLElement>(".studio-section")?.id) as Chapter | undefined;
-      const titleShape = titleName ? titles[titleName] : undefined;
-      const titleBounds = heading ? visibleHeadingBounds : previousHeadingBounds;
-      points.updateMatrixWorld(true);
-      const titleVisibleHeight = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      const titleVisibleWidth = titleVisibleHeight * camera.aspect;
-      const headingFollow = headingBlend > .01 ? frameBlend(.22) : 1;
-      for (let i = 0; i < headingPositions.length; i += 3) {
-        transformedPoint.fromArray(positions, headingStart * 3 + i).applyMatrix4(points.matrixWorld);
-        const titleX = titleBounds && titleShape ? ((titleBounds.left + titleShape[i] * titleBounds.width) / innerWidth - .5) * titleVisibleWidth : transformedPoint.x;
-        const titleY = titleBounds && titleShape ? (.5 - (titleBounds.top + (.12 + (1 - titleShape[i + 1]) * .76) * titleBounds.height) / innerHeight) * titleVisibleHeight : transformedPoint.y;
-        headingPositions[i] += (THREE.MathUtils.lerp(transformedPoint.x, titleX, headingBlend) - headingPositions[i]) * headingFollow;
-        headingPositions[i + 1] += (THREE.MathUtils.lerp(transformedPoint.y, titleY, headingBlend) - headingPositions[i + 1]) * headingFollow;
-        headingPositions[i + 2] += (THREE.MathUtils.lerp(transformedPoint.z, 0, headingBlend) - headingPositions[i + 2]) * headingFollow;
-      }
-      if (headingPositions.length) headingGeometry.attributes.position.needsUpdate = true;
-      headingMaterial.opacity = THREE.MathUtils.lerp(material.opacity, .98, headingBlend);
-      headingMaterial.size = THREE.MathUtils.lerp(material.size, camera.aspect < .9 ? .045 : .039, headingBlend);
-      headingMaterial.color.copy(material.color);
+      material.size = THREE.MathUtils.lerp(.032, .058, homeWeight) + flight * .016 + scrollEnergy * .006 * (1 - homeWeight) + careerWeight * sphereOpening * .010;
+      material.color.set(activeTheme === "light" ? home ? "#506b8a" : "#315575" : "#ffffff");
       atmosphere.rotation.z = reduced ? 0 : elapsed * .017;
       atmosphere.rotation.y = reduced ? 0 : Math.sin(elapsed * .25) * .08;
-      const ambientOpacity = home ? .28 : flight * .45;
-      atmosphereMaterial.opacity += ((reduced ? 0 : ambientOpacity) - atmosphereMaterial.opacity) * frameBlend(.05);
+      // The field also responds to small scrolls between chapter boundaries.
+      atmosphere.position.y += ((-scrollMotion * .52) - atmosphere.position.y) * frameBlend(.10);
+      atmosphere.position.z += ((scrollEnergy * .95 + flight * 1.4) - atmosphere.position.z) * frameBlend(.10);
+      atmosphereMaterial.color.set(activeTheme === "light" ? "#627d99" : "#9baec5");
+      atmosphereMaterial.size = .017 + scrollEnergy * .017;
+      const ambientOpacity = home ? .28 : .08 + scrollEnergy * .48 + flight * .34;
+      atmosphereMaterial.opacity += ((reduced ? 0 : ambientOpacity) - atmosphereMaterial.opacity) * frameBlend(.08);
       const flightValue = flight.toFixed(2);
       if (element.dataset.flight !== flightValue) element.dataset.flight = flightValue;
+      if (careerLabels.length) {
+        points.updateMatrixWorld(true);
+        camera.updateMatrixWorld(true);
+        const cosine = Math.cos(careerYaw);
+        const sine = Math.sin(careerYaw);
+        const stage = careerLabels[0].parentElement?.getBoundingClientRect();
+        if (stage) careerLabels.forEach((label, index) => {
+          const center = careerCenters[index];
+          if (!center || !sphereVisible || activeRoleIndex >= 0 || careerWeight < .45) {
+            label.style.opacity = "0";
+            label.style.pointerEvents = "none";
+            return;
+          }
+          markerWorld.set(center.x * cosine + center.z * sine, center.y, center.z * cosine - center.x * sine);
+          const front = markerWorld.z;
+          markerWorld.applyMatrix4(points.matrixWorld).project(camera);
+          const x = (markerWorld.x * .5 + .5) * innerWidth - stage.left;
+          const y = (.5 - markerWorld.y * .5) * innerHeight - stage.top;
+          label.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`;
+          const visibility = THREE.MathUtils.smoothstep(front, .16, .9) * careerWeight;
+          label.style.opacity = String(visibility);
+          label.style.pointerEvents = visibility > .45 ? "auto" : "none";
+        });
+      }
       renderer.render(scene, camera);
       frame = requestAnimationFrame(render);
     };
@@ -570,9 +615,6 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
       window.removeEventListener("pointermove", move);
       element.removeEventListener("webglcontextlost", handleContextLoss);
       element.removeEventListener("webglcontextrestored", handleContextRestored);
-      activeHeading?.removeAttribute("data-particle-heading");
-      headingGeometry.dispose();
-      headingMaterial.dispose();
       geometry.dispose();
       material.dispose();
       atmosphereGeometry.dispose();

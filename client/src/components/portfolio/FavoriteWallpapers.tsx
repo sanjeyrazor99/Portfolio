@@ -15,10 +15,11 @@ type Favorite = {
   position?: string;
 };
 
-export default function FavoriteWallpapers({ kind, title, icon: Icon }: {
+export default function FavoriteWallpapers({ kind, title, icon: Icon, professional = false }: {
   kind: "movies" | "soccer" | "tv" | "anime";
   title: string;
   icon: LucideIcon;
+  professional?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const hoverTimer = useRef<number | undefined>(undefined);
@@ -88,6 +89,7 @@ export default function FavoriteWallpapers({ kind, title, icon: Icon }: {
           moveTo(index + direction, matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
         }}>
         <h2 id={label} className="sr-only">{title}</h2>
+        {professional && <div className="professional-gallery-header" aria-hidden="true"><span>SM.</span><span>{title}</span></div>}
         <div ref={slides} className="wallpaper-track" tabIndex={0} aria-label="Scroll through rankings"
           onScroll={event => {
             const track = event.currentTarget;

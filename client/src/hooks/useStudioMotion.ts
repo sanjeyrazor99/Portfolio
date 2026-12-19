@@ -6,6 +6,72 @@ export function useStudioMotion(rootRef: RefObject<HTMLDivElement | null>, onAct
     const hero = root?.querySelector<HTMLElement>(".studio-hero");
     if (!root || !hero) return;
 
+    const professional = root.classList.contains("professional-mode");
+    const dock = professional ? root.querySelector<HTMLElement>(".professional-dock") : null;
+    const updateDock = (chapter: string) => {
+      const link = dock?.querySelector<HTMLElement>(`a[href="#${chapter}"]`);
+      if (!dock || !link) return;
+      const left = `${link.offsetLeft}px`;
+      const width = `${link.offsetWidth}px`;
+      if (dock.style.getPropertyValue("--dock-active-left") !== left) dock.style.setProperty("--dock-active-left", left);
+      if (dock.style.getPropertyValue("--dock-active-width") !== width) dock.style.setProperty("--dock-active-width", width);
+      if (!dock.hasAttribute("data-dock-ready")) dock.dataset.dockReady = "true";
+    };
+    const professionalSelector = [
+      ".studio-gallery-sidebar > h2", ".project-view-options", ".studio-project-index", ".studio-search",
+      ".studio-filters", ".studio-gallery-count", ".studio-project-heading", ".studio-project-notes",
+      ".studio-project > a", ".studio-project-figure figcaption", ".studio-role-gallery-index > h2",
+      ".studio-role-gallery-index nav", ".studio-role-screen-header", ".studio-role-screen-body",
+      ".studio-section-head", ".studio-skills-categories", ".studio-skill-bank", ".studio-skill-inspector",
+      ".studio-education > div", ".personality-content > .match-heading", ".personality-gallery-tile > h3",
+      ".movie-favorites", ".match-contact > .match-heading", ".portfolio-chat",
+    ].join(", ");
+    const professionalTargets = new Set<HTMLElement>();
+    const refreshProfessionalTargets = () => {
+      if (!professional) return;
+      const current = Array.from(root.querySelectorAll<HTMLElement>(professionalSelector));
+      current.forEach((target, index) => {
+        if (professionalTargets.has(target)) return;
+        professionalTargets.add(target);
+        target.dataset.professionalScroll = "true";
+        target.style.setProperty("--professional-delay", `${(index % 4) * 46}ms`);
+      });
+      for (const target of professionalTargets) {
+        if (!root.contains(target)) professionalTargets.delete(target);
+      }
+    };
+    const smoothstep = (n: number) => n * n * (3 - 2 * n);
+    const clamp = (n: number) => Math.max(0, Math.min(1, n));
+    const drawProfessional = (viewport: number) => {
+      refreshProfessionalTargets();
+      // Layout is read in one pass and writes are batched afterward.
+      const frames = Array.from(professionalTargets, target => ({ target, bounds: target.getBoundingClientRect() }));
+      for (const { target, bounds } of frames) {
+        const entry = smoothstep(clamp((viewport * .98 - bounds.top) / (viewport * .36)));
+        const exit = smoothstep(clamp((bounds.bottom - viewport * .03) / (viewport * .19)));
+        const visibility = Math.min(entry, exit);
+        const shift = (1 - entry) * 30 - (1 - exit) * 12;
+        const visibilityValue = visibility.toFixed(3);
+        const shiftValue = `${shift.toFixed(2)}px`;
+        if (target.style.getPropertyValue("--professional-visibility") !== visibilityValue) target.style.setProperty("--professional-visibility", visibilityValue);
+        if (target.style.getPropertyValue("--professional-shift") !== shiftValue) target.style.setProperty("--professional-shift", shiftValue);
+        const wasVisible = target.hasAttribute("data-professional-inview");
+        const visible = wasVisible
+          ? bounds.bottom > -12 && bounds.top < viewport + 12
+          : bounds.bottom > viewport * .07 && bounds.top < viewport * .88;
+        if (wasVisible !== visible) target.toggleAttribute("data-professional-inview", visible);
+      }
+    };
+    const clearProfessional = () => {
+      for (const target of professionalTargets) {
+        target.removeAttribute("data-professional-scroll");
+        target.removeAttribute("data-professional-inview");
+        target.style.removeProperty("--professional-delay");
+        target.style.removeProperty("--professional-visibility");
+        target.style.removeProperty("--professional-shift");
+      }
+      professionalTargets.clear();
+    };
     const chapters = Array.from(root.querySelectorAll<HTMLElement>("#main > .studio-section"));
     const pinnedChapters = Array.from(root.querySelectorAll<HTMLElement>(
       "#skills > .studio-wrap, #contact > .studio-wrap",
@@ -99,7 +165,9 @@ export function useStudioMotion(rootRef: RefObject<HTMLDivElement | null>, onAct
         currentChapter = nextChapter;
         onChapterChange(nextChapter);
       }
+      if (professional) updateDock(nextChapter);
       if (!motion) return;
+      if (professional) drawProfessional(viewport);
 
       const first = scenes[0]?.bounds.top ?? viewport;
       root.style.setProperty("--cover-exit", String(1 - Math.max(0, Math.min(1, first / viewport))));
@@ -131,6 +199,10 @@ export function useStudioMotion(rootRef: RefObject<HTMLDivElement | null>, onAct
       schedule();
       if (!root) return;
       root.toggleAttribute("data-studio-motion", motionEnabled());
+      if (professional) {
+        if (!motionEnabled()) clearProfessional();
+        return;
+      }
       if (typeof IntersectionObserver === "undefined") return;
 
       reveal = new IntersectionObserver(entries => {
@@ -163,12 +235,15 @@ export function useStudioMotion(rootRef: RefObject<HTMLDivElement | null>, onAct
     preference.addEventListener("change", setMotion);
     const size = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(schedule);
     size?.observe(root);
+    if (dock) size?.observe(dock);
     return () => {
       stopReveals();
+      clearProfessional();
       clearTile();
       root.removeEventListener("pointermove", lightTile);
       root.removeEventListener("pointerleave", clearTile);
       root.removeAttribute("data-studio-motion");
+      dock?.removeAttribute("data-dock-ready");
       size?.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedule);
