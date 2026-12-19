@@ -1,7 +1,7 @@
 export const aboutBio = [
-  "I’m Sanjey, a computer science student at UT Dallas. I’m on track to graduate in 2028, and right now I’m working as a data engineering intern at NGAI.",
-  "At the Data Mine, I put messy data from several sources into one database. At HackTX, my team of four built a multiplayer game and figured out how to make an AI player part of it.",
-  "Outside of coding, I edit videos for YouTube creators and watch a lot of soccer. Messi is my pick for the greatest of all time.",
+  "I’m Sanjey Manian, a sophomore studying Computer Science at the University of Texas at Dallas. I’m interested in software development, data engineering, and AI, and I’ve been exploring these areas through my work and personal projects.",
+  "At NGAI, I’m gaining experience in enterprise software development and data engineering. Through Purdue’s Data Mine, I’ve worked on AI-powered information retrieval systems and learned how to make large, messy datasets easier to work with.",
+  "Outside of work and classes, I enjoy hackathons, building personal projects, and meeting people who bring different perspectives. Right now, I’m looking to gain more industry experience, learn from experienced engineers, and keep growing both technically and professionally.",
 ] as const;
 
 export const contactCopy = {

@@ -9,7 +9,8 @@ const output = resolve("dist/public/index.html");
 let html = await readFile(output, "utf8");
 const body = renderToString(<App />);
 if (
-  !body.includes("SANJEY") ||
+  !body.includes("Sanjey Manian") ||
+  !body.includes("professional-mode") ||
   !body.includes("NGAI") ||
   !body.includes("Handshake")
 )

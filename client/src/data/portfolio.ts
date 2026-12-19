@@ -161,7 +161,7 @@ export const projects: Project[] = [
     title: "aMuse-Us",
     subtitle: "Multiplayer AI Social-Deduction Game · HackTX, 2026",
     description:
-      "Our team of four built a social deduction game where one of the players is an AI you can talk to. We used React and TypeScript for the interface and Node.js with Socket.IO to keep the game in sync.",
+      "My team of four built a multiplayer social deduction game at HackTX where an AI participates as one of the players. Players can talk to each other and interact with the AI during the game. We built the interface in React and TypeScript and used Node.js with Socket.IO to keep the game state synchronized across players. The project gave me experience combining conversational AI with real-time multiplayer gameplay.",
     tags: ["React", "TypeScript", "Node.js", "Socket.IO", "Conversational AI"],
     github: "https://github.com/Sourpatchdurpy/aMuse-Us",
     demo: null,
@@ -173,7 +173,7 @@ export const projects: Project[] = [
     subtitle:
       "Meme Trend Analysis for Marketing Research · HackUTD, Nov 2025",
     description:
-      "At HackUTD, we had 24 hours to build a tool that could spot meme trends as they happened. It scraped posts, read text in images with Google Cloud OCR, and analyzed the results with NVIDIA Nemotron in Google Colab.",
+      "At HackUTD, our team had 24 hours to build a tool for spotting meme trends as they happened. We collected posts, used Google Cloud OCR to extract text from images, and analyzed the results with NVIDIA Nemotron in Google Colab. Our goal was to help marketing teams understand what people were talking about online, including trends that appeared in images. It was a hands-on way to learn how OCR and language models can work together.",
     tags: ["LLMs", "OCR", "Multimodal", "Nemotron", "Google Cloud"],
     github: "https://github.com/tylerle29/Memotron",
     demo: null,
@@ -184,7 +184,7 @@ export const projects: Project[] = [
     title: "NHL Expected Goals (xG) & GSAx Analytics",
     subtitle: "Sports Analytics Club at UTD",
     description:
-      "I used NHL play-by-play data to estimate how likely each shot was to go in. Shot maps make it easier to see where the chances came from and how each goalie performed.",
+      "With the Sports Analytics Club at UTD, I use NHL play-by-play data to estimate the probability of each shot becoming a goal. The model considers factors such as distance, angle, shot type, rebounds, and rushes. I work with Python, pandas, scikit-learn, and XGBoost to calculate expected goals and Goals Saved Above Expected (GSAx). I use Streamlit and Plotly to visualize shot locations and compare goalie performance.",
     tags: [
       "Python",
       "pandas",
@@ -202,7 +202,7 @@ export const projects: Project[] = [
     title: "Automated Defense Intelligence Pipeline",
     subtitle: "Small Business Consulting Corp. & The Data Mine",
     description:
-      "I built Python pipelines to pull data from 5 intelligence sources and load it into one database.",
+      "Through Purdue’s Data Mine, I built Python ETL pipelines to collect information from 5 intelligence sources, including SEC.gov, PatentsView, and SAM.gov. The pipelines clean unstructured records and load them into a shared database, making the data easier to search and analyze. This work supports research into commercial and defense technologies and cut data collection time by an estimated 80%.",
     tags: ["Python", "ETL", "SQL"],
     github: null,
     demo: null,
@@ -214,7 +214,7 @@ export const projects: Project[] = [
     subtitle:
       "Robot That Follows a Person and Avoids Obstacles · Personal Project, Jul 2024",
     description:
-      "I programmed an Arduino robot to follow a person and use ultrasonic sensors to steer around obstacles. I tested it in real-world trials.",
+      "I built a personal robotics project around the idea of a backpack that could follow its owner. I programmed an Arduino to control the robot and used ultrasonic sensors to detect obstacles in its path. I tested the robot in real-world trials to see how it responded while following a person and navigating around obstacles. It was a chance to combine code, sensors, and physical movement in one project.",
     tags: ["Arduino", "Sensors", "Robotics"],
     github: null,
     demo: null,

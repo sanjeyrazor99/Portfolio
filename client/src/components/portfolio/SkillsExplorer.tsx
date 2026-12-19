@@ -4,20 +4,21 @@ import { projects, skillGroups } from "@/data/portfolio";
 
 const categoryIcons = [Braces, BrainCircuit, Clapperboard];
 
-function skillKey(label: string) {
-  return label.split(" (")[0].trim().toLowerCase();
+function skillKeys(label: string) {
+  return label.split(/[(),]/).map(part => part.trim().toLowerCase()).filter(Boolean);
 }
 
-export default function SkillsExplorer() {
+export default function SkillsExplorer({ professional = false }: { professional?: boolean } = {}) {
   const [category, setCategory] = useState(0);
   const [selected, setSelected] = useState(skillGroups[0].skills[0]);
   const group = skillGroups[category];
+  const selectedKeys = skillKeys(selected);
   const relatedProjects = projects.filter(project =>
-    project.tags.some(tag => skillKey(tag) === skillKey(selected))
+    project.tags.some(tag => skillKeys(tag).some(key => selectedKeys.includes(key) || selectedKeys.includes(`nvidia ${key}`)))
   );
 
   return (
-    <div className="studio-skills-explorer">
+    <div className="studio-skills-explorer" data-skill-category={group.id}>
       <div className="studio-skills-categories" role="group" aria-label="Skill categories">
         {skillGroups.map((item, index) => {
           const Icon = categoryIcons[index];
@@ -62,11 +63,13 @@ export default function SkillsExplorer() {
           <div key={selected} className="studio-skill-inspector-content">
             <header className="studio-skill-detail-heading">
               <h3 id="skill-inspector-heading">{selected}</h3>
-              <div className="match-skill-kit" aria-hidden="true">
+              {professional ? <div className="professional-skill-mark" aria-hidden="true">
+                {Array.from({ length: 25 }, (_, index) => <i key={index} style={{ "--dot-delay": `${index * 18}ms` } as React.CSSProperties} />)}
+              </div> : <div className="match-skill-kit" aria-hidden="true">
                 <div className="match-skill-shirt">
                   <span>{selected.split(/[\s-]/).map(word => word[0]).slice(0, 2).join("")}</span>
                 </div>
-              </div>
+              </div>}
             </header>
             <p className="studio-skill-inspector-label">Related projects</p>
             {relatedProjects.length > 0 ? (

@@ -1,0 +1,897 @@
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("../assets/fonts/bodoni-moda-400-italic-latin.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+}
+.studio.professional-mode[data-comic-theme="dark"] {
+  --studio-ink: #edf0f3;
+  --studio-muted: #a4aab5;
+  --studio-background: #000;
+  --studio-panel: #14181e;
+  --studio-raised: #1e242d;
+  --studio-border: #39434f;
+  --studio-accent: #b4cfec;
+  --studio-action-ink: #111923;
+}
+.studio.professional-mode[data-comic-theme="light"] {
+  --studio-ink: #16202d;
+  --studio-muted: #435365;
+  --studio-background: #f5f7fa;
+  --studio-panel: #fff;
+  --studio-raised: #e4ebf3;
+  --studio-border: #a7b7c6;
+  --studio-accent: #264e77;
+  --studio-action-ink: #fff;
+}
+.studio.professional-mode[data-comic-theme] {
+  --theme-ink: var(--studio-ink);
+  --theme-accent: var(--studio-accent);
+  --ui-muted: var(--studio-muted);
+  --ui-surface: var(--studio-panel);
+  --ui-hover: var(--studio-raised);
+  --ui-line: var(--studio-border);
+  --ui-selected: var(--studio-accent);
+  --ui-selected-ink: var(--studio-action-ink);
+  --stadium-seam: var(--studio-background);
+  --stadium-stripes: none;
+  --match-gold: var(--studio-accent);
+  --match-cream: var(--studio-ink);
+  --display: "Space Grotesk", Inter, sans-serif;
+  background: var(--studio-background);
+  color: var(--studio-ink);
+  font-family: Inter, sans-serif;
+}
+.professional-cover {position:relative;isolation:isolate;}
+.studio.professional-mode {position:relative;isolation:isolate;}
+.studio.professional-mode[data-particle-chapter="home"] .professional-scene,
+.studio.professional-mode[data-particle-chapter="about"] .professional-scene {background:#000;}
+.studio.professional-mode:not([data-particle-chapter="home"]) .professional-particle-field img {opacity:0;}
+.professional-scene {position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:transparent;}
+.professional-particle-field {position:absolute;inset:0;}
+.professional-particle-field canvas,.professional-particle-field img {position:absolute;inset:0;width:100%;height:100%;}
+.professional-particle-field img {object-fit:contain;opacity:.73;filter:saturate(.35);}
+.professional-particle-field:has(canvas[data-ready]) img {opacity:0;}
+.studio.professional-mode[data-comic-theme] .professional-hero {
+  height:100svh;min-height:0;width:100%;padding:0;display:flex;flex-direction:column;justify-content:space-between;position:relative;isolation:auto;background:transparent;color:#eef2f6;overflow:hidden;
+}
+.studio.professional-mode[data-comic-theme] .professional-hero::before,.studio.professional-mode[data-comic-theme] .professional-hero::after {display:none;}
+.professional-topbar {display:flex;align-items:center;justify-content:space-between;padding-block:24px;gap:16px;width:100%;padding-inline:clamp(16px,3vw,48px);}
+.professional-topbar p {font-size:12px;color:#aeb7c2;}
+.professional-monogram {font:700 25px/1 "Space Grotesk",sans-serif;letter-spacing:-.04em;text-decoration:none;}
+.professional-resume,.professional-work-link {display:inline-flex;align-items:center;gap:8px;text-decoration:none;font:500 14px/1.3 Inter,sans-serif;}
+.professional-cover-footer {width:100%;padding-inline:clamp(12px,2.4vw,48px);padding-block:24px max(72px,8vh);background:linear-gradient(transparent,#000a 32%,#000e);}
+.professional-cover-meta {display:flex;justify-content:space-between;align-items:end;gap:20px;padding:0 0 12px;}
+.professional-cover-meta p:first-child {font-size:18px;font-weight:500;}
+.professional-cover-meta p:last-child {font-size:13px;color:#aeb7c2;}
+.studio.professional-mode[data-comic-theme] #hero-name.professional-name {
+  font:italic 400 clamp(42px,9.5vw,180px)/.98 "Bodoni Moda",Georgia,serif;
+  color:#f0f2f4;letter-spacing:-.038em;white-space:nowrap;text-align:center;display:block;width:100%;
+  text-transform:none;text-shadow:none;-webkit-text-stroke:0;
+}
+.studio.professional-mode #about.professional-about {background:transparent;display:grid;grid-template-columns:1fr 1.2fr;gap:40px;align-items:start;min-height:100svh;padding-block:100px;color:#eef2f6;}
+.professional-about p {font-size:clamp(16px,1.5vw,22px);margin-bottom:20px!important;color:#d1d7df;max-width:52ch;}
+.studio.professional-mode[data-comic-theme] #main :is(.professional-about h2,.studio-section-head h2,.studio-gallery-sidebar h2,.studio-role-gallery-index h2,.match-heading h2) {
+  font:600 clamp(38px,5.2vw,76px)/1.03 "Space Grotesk",Inter,sans-serif;
+  text-transform:none;text-shadow:none;letter-spacing:-.045em;max-width:none;
+}
+.studio.professional-mode[data-comic-theme] #main > #projects[data-work-view="original"] {
+  --gallery-text: var(--studio-ink);
+  --gallery-muted: var(--studio-muted);
+  --gallery-chip: var(--studio-raised);
+  --gallery-chip-text: var(--studio-ink);
+}
+.studio.professional-mode[data-comic-theme] #projects .studio-project-figure {
+  border:1px solid var(--studio-border);box-shadow:none;border-radius:12px;overflow:hidden;background:var(--studio-panel);
+}
+.studio.professional-mode[data-comic-theme] #projects :is(.studio-display-bar,.studio-project-figure figcaption) {
+  background:var(--studio-panel);color:var(--studio-muted);border-color:var(--studio-border);text-shadow:none;
+}
+.studio.professional-mode[data-comic-theme] #projects[data-work-view="original"] .studio-project h3 {
+  font:600 clamp(24px,3vw,44px)/1.15 "Space Grotesk",Inter,sans-serif;text-transform:none;text-shadow:none;
+}
+.studio.professional-mode[data-comic-theme] #projects :is(.studio-search input,.studio-filters button,.project-view-options a,.project-view-options button) {
+  background:var(--studio-panel);color:var(--studio-ink);border-color:var(--studio-border);box-shadow:none;text-shadow:none;
+}
+.studio.professional-mode[data-comic-theme] #projects :is(.studio-filters button[aria-pressed="true"],.project-view-options a:hover,.project-view-options button:hover) {
+  background:var(--studio-accent);color:var(--studio-action-ink);
+}
+.studio.professional-mode[data-comic-theme] #experience {
+  --role-header:transparent;--role-paper:transparent;--role-ink:var(--studio-ink);--role-muted:var(--studio-muted);--role-accent:var(--studio-accent);--role-border:var(--studio-border);
+}
+.studio.professional-mode[data-comic-theme] #main > #personality {
+  --personality-card:var(--studio-panel);--personality-muted:var(--studio-muted);--personality-border:var(--studio-border);padding-block:80px;
+}
+.studio.professional-mode[data-comic-theme] .personality-interests {grid-template-columns:repeat(auto-fit,minmax(min(100%,248px),1fr));}
+.studio.professional-mode[data-comic-theme] .personality-interests > li {--interest-accent:var(--studio-accent);border:1px solid var(--studio-border);}
+.studio.professional-mode .movie-favorites strong {font:600 14px/1.35 Inter,sans-serif;overflow-wrap:normal;}
+.studio.professional-mode .movie-favorites strong small {display:inline;margin-inline-start:5px;}
+.studio.professional-mode .personality-gallery-tile[data-interest="soccer"] .movie-favorites strong {white-space:nowrap;}
+.studio.professional-mode[data-comic-theme] #skills :is(.studio-education h3,.studio-section-head p) {color:var(--studio-ink);text-shadow:none;}
+.studio.professional-mode[data-comic-theme] .studio-footer.studio-paper {color:var(--studio-muted);}
+.studio.professional-mode[data-comic-theme] .studio-footer-mark {color:var(--studio-ink);text-shadow:none;font-family:"Space Grotesk",Inter,sans-serif;}
+@media(max-width:760px) {
+  .professional-particle-field {inset:0;}
+  .professional-cover-footer {padding-bottom:80px;}
+  .professional-cover-meta {align-items:start;flex-direction:column;gap:12px;}
+  .studio.professional-mode[data-comic-theme] #hero-name.professional-name {font-size:clamp(30px,10.2vw,76px);}
+  .studio.professional-mode #about.professional-about {grid-template-columns:1fr;gap:24px;padding-block:72px;}
+}
+
+/* Keep the visual emphasis on the portrait and project diagrams. */
+.studio.professional-mode[data-comic-theme] #main :is(#experience .studio-role-gallery-index, #projects .studio-gallery-sidebar, #skills .studio-section-head, #personality .match-heading, #contact .match-heading) h2 {
+  font: 600 clamp(36px, 4.8vw, 68px)/1.08 "Space Grotesk", Inter, sans-serif;
+  color: var(--studio-ink);
+  text-transform: none;
+  text-shadow: none;
+  letter-spacing: -.035em;
+}
+
+.studio.professional-mode[data-comic-theme] :is(.studio-chapter-dock, .studio-chapter-dock a, .studio-theme-toggle) {
+  box-shadow: none;
+  text-shadow: none;
+}
+
+.studio.professional-mode[data-comic-theme] .studio-chapter-dock {
+  border-color: var(--studio-border);
+  background: var(--studio-panel);
+}
+
+.studio.professional-mode[data-comic-theme] #projects .studio-project-index a {
+  font: 500 13px/1.4 Inter, sans-serif;
+  padding: 8px 12px;
+  border-radius: 4px;
+}
+
+.studio.professional-mode[data-comic-theme] #projects .studio-project-index a span {font-variant-numeric:tabular-nums;}
+.studio.professional-mode[data-comic-theme] #experience .studio-role-gallery-index a {border-block-end-color:var(--studio-border);}
+.studio.professional-mode[data-comic-theme] #skills .studio-skill-inspector a {text-decoration-color:var(--studio-border);}
+.studio.professional-mode[data-comic-theme] .studio-chapter-dock a[aria-current] {background:var(--studio-accent);color:var(--studio-action-ink);}
+.studio.professional-mode[data-comic-theme] .studio-chapter-dock :is(a,button):hover {box-shadow:none;filter:none;}
+.studio.professional-mode[data-comic-theme] .studio-chapter-dock a[aria-current]:hover {background:var(--studio-accent);color:var(--studio-action-ink);}
+.studio.professional-mode[data-comic-theme] .studio-chapter-dock a:focus-visible {outline:2px solid var(--studio-accent);outline-offset:-2px;}
+.studio.professional-mode ::selection {background:#b4cfec;color:#111923;}
+
+.studio.professional-mode[data-comic-theme] #experience .studio-role-screen {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.studio.professional-mode[data-comic-theme] #experience :is(.studio-role-screen-header, .studio-role-screen-body) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.studio.professional-mode[data-comic-theme] #experience .studio-role-screen-header {
+  padding-block-end: 12px;
+}
+
+.studio.professional-mode[data-comic-theme] #experience .studio-role-screen-body {
+  padding-block-start: 12px;
+  border-block-end: 1px solid var(--studio-border);
+}
+
+/* Hold a brief open corridor between chapters for the particle camera flight. */
+.professional-flight-gap {
+  height: 32svh;
+  pointer-events: none;
+}
+.professional-first-flight {height: 44svh;}
+@media (prefers-reduced-motion: reduce) {
+  .professional-flight-gap {display:none;}
+}
+
+.studio.professional-mode .professional-cover {height:260svh;}
+.professional-cover-stage {
+  position:sticky;
+  inset-block-start:0;
+  height:100svh;
+  overflow:hidden;
+}
+.professional-about-anchor {
+  position:absolute;
+  inset-block-start:120svh;
+  inset-inline-start:0;
+  width:1px;
+  height:1px;
+}
+.studio.professional-mode .professional-topbar {
+  position:absolute;
+  inset:0 0 auto;
+  z-index:4;
+  background:linear-gradient(180deg,#000 0%,#000c 60%,transparent 100%);
+  color:#eef2f6;
+  min-height:56px;
+  padding-block:14px;
+}
+.studio.professional-mode[data-comic-theme] .professional-hero {
+  justify-content:flex-end;
+}
+.professional-cover-stage .professional-cover-footer {
+  opacity:clamp(0,calc(1 - var(--cover-about-progress, 0) * 2.4),1);
+  translate:0 calc(var(--cover-about-progress, 0) * -70px);
+}
+.studio.professional-mode #about-panel.professional-about {
+  position: absolute;
+  inset: 0;
+  margin-inline: auto;
+  width: min(calc(100% - 2 * clamp(18px, 4vw, 56px)), 1280px);
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  align-items: start;
+  align-content: center;
+  gap: clamp(32px, 7vw, 100px);
+  padding: 88px 0 96px;
+  color: #eef2f6;
+  opacity: clamp(0,calc((var(--cover-about-progress, 0) - .76) * 8),1);
+  transform: translateY(calc((1 - clamp(0, calc((var(--cover-about-progress, 0) - .76) * 8), 1)) * 14px));
+  pointer-events: none;
+}
+.professional-cover-stage[data-about-visible="true"] #about-panel {pointer-events:auto;}
+.professional-about-identity {display:grid;gap:clamp(16px,4svh,42px);align-content:center;}
+.studio.professional-mode #about-panel .professional-about-copy {max-width: 67ch;}
+.studio.professional-mode #about-panel.professional-about h2 {
+  font:600 clamp(42px,6vw,86px)/1.05 "Space Grotesk", Inter, sans-serif;
+  color:#eef2f6;
+  text-shadow:none;
+  text-transform:none;
+  letter-spacing:-.045em;
+  margin:0;
+}
+.professional-about-art {width:100%;aspect-ratio: 16 / 11;max-height: 36svh;}
+.studio.professional-mode #about-panel.professional-about p {
+  color:#cbd2dc;
+  font:400 clamp(15px,1.35vw,19px)/1.58 Inter,sans-serif;
+  margin:0 0 20px!important;
+}
+.studio.professional-mode #about-panel.professional-about p:first-child {
+  color:#f0f2f5;
+  font-size:clamp(18px,1.8vw,25px);
+  line-height:1.48;
+}
+.studio.professional-mode #about-panel.professional-about p:last-child {margin-bottom:0!important;}
+@media(max-width:760px) {
+  .studio.professional-mode #about-panel.professional-about {
+    grid-template-columns:minmax(0,1fr);
+    align-content:center;
+    align-items:start;
+    gap:18px;
+    padding:66px 0 74px;
+  }
+  .professional-about-identity {grid-template-columns:minmax(0,1fr) 114px;align-items:center;gap:10px;}
+  .professional-about-art {height:76px;aspect-ratio:auto;}
+  .studio.professional-mode #about-panel.professional-about h2 {font-size:clamp(34px,8vw,46px);}
+  .studio.professional-mode #about-panel.professional-about p {font-size:14px;line-height:1.48;margin-bottom:13px!important;}
+  .studio.professional-mode #about-panel.professional-about p:first-child {font-size:16px;line-height:1.45;}
+}
+.studio.professional-mode .professional-cover[data-static="true"] {height:auto;}
+.professional-cover[data-static="true"] .professional-cover-stage {position:relative;height:auto;overflow:visible;}
+.professional-cover[data-static="true"] .professional-about-anchor {inset-block-start:100svh;}
+.studio.professional-mode .professional-cover[data-static="true"] #about-panel.professional-about {
+  position:relative;
+  min-height:100svh;
+  padding:72px 0;
+  opacity:1;
+  transform:none;
+  pointer-events:auto;
+}
+.studio.professional-mode .professional-cover[data-static="true"] #about-panel h2 {color:#eef2f6!important;}
+.professional-cover[data-static="true"] .professional-cover-footer {opacity:1;translate:none;}
+
+/* Chapter boundaries keep enough room for the particle transition. */
+.studio.professional-mode[data-comic-theme] #main > .studio-section {
+  padding-block-start: 0;
+}
+.studio.professional-mode .professional-flight-gap {height:12svh;}
+.studio.professional-mode[data-comic-theme] #projects .studio-project {
+  padding-block-end:40px;
+  border-block-end:1px solid var(--studio-border);
+}
+.studio.professional-mode[data-comic-theme] #projects .studio-project-figure {
+  border-radius:6px;
+  background:var(--studio-panel);
+}
+.studio.professional-mode[data-comic-theme] #projects .studio-project-heading {
+  margin-top:12px;
+}
+.studio.professional-mode[data-comic-theme] #projects .studio-project-notes {
+  max-width:72ch;
+}
+.studio.professional-mode[data-comic-theme] #experience .studio-role-exhibits {
+  gap:clamp(40px,7svh,80px);
+}
+.studio.professional-mode[data-comic-theme] #skills .studio-skills-explorer {
+  margin-top:24px;
+}
+.studio.professional-mode[data-comic-theme] #skills .studio-skill-inspector {
+  background:var(--studio-panel);
+}
+.studio.professional-mode[data-comic-theme] #personality .personality-interests > li {
+  background:var(--studio-background);
+  border-radius:6px;
+}
+.studio.professional-mode[data-comic-theme] #contact .portfolio-chat {
+  margin-top:24px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio.professional-mode .professional-flight-gap {display:none;}
+  .studio.professional-mode[data-comic-theme] #main > .studio-section {padding-block-start:64px;}
+}
+
+/* Selected work. Wide case-study layouts with a translucent visual plane. */
+.studio.professional-mode[data-comic-theme] #projects[data-work-view="original"] > .studio-gallery-layout {
+  grid-template-columns:minmax(0,1fr);
+  gap:48px;
+  width:min(calc(100% - 64px),1400px);
+}
+.studio.professional-mode[data-comic-theme] #projects[data-work-view="original"] .studio-gallery-sidebar {
+  position:relative;
+  top:auto;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  align-items:start;
+  gap:16px 36px;
+  padding:0 0 28px;
+  border-bottom:1px solid var(--studio-border);
+}
+.studio.professional-mode[data-comic-theme] #projects .studio-gallery-sidebar h2 {grid-column:1;}
+.studio.professional-mode[data-comic-theme] #projects .project-view-options {grid-column:2;justify-self:end;align-self:center; margin:0;}
+.studio.professional-mode[data-comic-theme] #projects .studio-project-index {
+  grid-column:1/-1;
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px 16px;
+}
+.studio.professional-mode[data-comic-theme] #projects .studio-project-index a {
+  display:flex;
+  align-items:baseline;
+  gap:6px;
+  border:0;
+  border-block-end:1px solid var(--studio-border);
+  padding:8px 4px;
+  border-radius:0;
+  background:transparent;
+  color:var(--studio-muted);
+}
+.studio.professional-mode[data-comic-theme] #projects .studio-project-index a[aria-current] {
+  color:var(--studio-ink);
+  border-color:var(--studio-accent);
+}
+.studio.professional-mode[data-comic-theme] #projects .studio-project-index a span {color:var(--studio-muted);}
+.studio.professional-mode[data-comic-theme] #projects .studio-gallery-count {grid-column:1/-1;margin:0;font-size:12px;}
+.studio.professional-mode[data-comic-theme] #projects[data-work-view="original"] .studio-projects {
+  width:100%;
+  display:grid;
+  gap:0;
+}
+.studio.professional-mode[data-comic-theme] #projects[data-work-view="original"] .studio-projects > .studio-project {
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(0, .8fr) minmax(0,1.2fr);
+  grid-template-areas:"heading art" "notes art" "link art";
+  align-items:start;
+  align-content:center;
+  gap:16px 44px;
+  min-height:clamp(460px,78svh,780px);
+  padding:48px 0;
+  border-bottom:1px solid var(--studio-border);
+}
+.studio.professional-mode[data-comic-theme] #projects .studio-project-heading {
+  grid-area:heading;
+  align-self:end;
+  margin:0;
+}
+.studio.professional-mode[data-comic-theme] #projects .studio-project-notes {grid-area:notes;}
+.studio.professional-mode[data-comic-theme] #projects .studio-project > a {grid-area:link;justify-self:start;}
+.studio.professional-mode[data-comic-theme] #projects .studio-project-figure {
+  grid-area:art;
+  align-self:center;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  overflow:visible;
+}
+.studio.professional-mode[data-comic-theme] #projects[data-work-view="original"] .studio-project-visual {
+  aspect-ratio:16/11;
+  background:transparent;
+  border:0;
+  border-radius:0;
+}
+.studio.professional-mode[data-comic-theme] #projects[data-work-view="original"] .studio-project-visual[data-kind] {
+  --project-motion:#b7d8f5;
+}
+.studio.professional-mode[data-comic-theme] #projects .studio-display-bar {
+  background:transparent;
+  border:0;
+  padding:0 0 12px;
+  font:500 12px/1.4 Inter,sans-serif;
+}
+.studio.professional-mode[data-comic-theme] #projects .studio-project-figure figcaption {
+  background:transparent;
+  border:0;
+  padding:12px 0 0;
+  font:400 12px/1.4 Inter,sans-serif;
+  text-align:center;
+}
+.studio.professional-mode[data-comic-theme] #projects[data-work-view="original"] .studio-project h3 {
+  font:600 clamp(28px,4vw,54px)/1.1 "Space Grotesk",Inter,sans-serif;
+  text-wrap:balance;
+}
+.studio.professional-mode[data-comic-theme] #projects .studio-project-category {
+  font:500 12px/1.35 Inter,sans-serif;
+  letter-spacing:0;
+  color:var(--studio-muted);
+  text-transform:none;
+}
+.studio.professional-mode[data-comic-theme] #projects .studio-project-context {font-size:14px;line-height:1.4;}
+.studio.professional-mode[data-comic-theme] #projects .studio-project-notes p {
+  color:var(--studio-ink);
+  font-size:clamp(15px,1.4vw,18px);
+  line-height:1.65;
+}
+.studio.professional-mode[data-comic-theme] #projects .studio-tags li {
+  background:transparent;
+  border:0;
+  border-radius:0;
+  color:var(--studio-muted);
+  font-size:12px;
+  padding:0;
+}
+.studio.professional-mode[data-comic-theme] #projects .studio-tags li + li::before {
+  content:"·";
+  margin-inline:0 8px;
+  color:var(--studio-border);
+}
+.studio.professional-mode[data-comic-theme="light"] #projects[data-work-view="original"] .studio-project-visual {
+  background:transparent;
+}
+
+/* Experience. A career narrative on the open timeline, without enclosing cards. */
+.studio.professional-mode[data-comic-theme] #experience .studio-role-gallery-index {
+  top:clamp(24px,12svh,120px);
+}
+.studio.professional-mode[data-comic-theme] #experience .studio-role-exhibits {
+  gap:0;
+}
+.studio.professional-mode[data-comic-theme] #experience .studio-role-screen {
+  display:grid;
+  grid-template-columns:minmax(0, .72fr) minmax(0,1.28fr);
+  gap:28px;
+  padding:32px 0;
+  border-bottom:1px solid var(--studio-border);
+}
+.studio.professional-mode[data-comic-theme] #experience .studio-role-screen-header {
+  display:flex;
+  flex-direction:column;
+  padding:0;
+  border:0;
+}
+.studio.professional-mode[data-comic-theme] #experience .studio-role-file-meta {
+  display:flex;
+  flex-direction:column;
+  align-items:start;
+  gap:4px;
+}
+.studio.professional-mode[data-comic-theme] #experience .studio-role-file-meta p:first-child {
+  color:var(--studio-accent);
+  font-weight:600;
+  font-size:14px;
+}
+.studio.professional-mode[data-comic-theme] #main #experience .studio-role-screen-header h3 {
+  font:600 clamp(22px,2.6vw,36px)/1.1 "Space Grotesk",Inter,sans-serif;
+  color:var(--studio-ink);
+  text-wrap:balance;
+}
+.studio.professional-mode[data-comic-theme] #experience .studio-role-screen-body {
+  padding:0;
+  border:0;
+  color:var(--studio-ink);
+}
+.studio.professional-mode[data-comic-theme] #experience .studio-role-screen-body li {
+  border:0;
+  padding:0 0 12px;
+}
+.studio.professional-mode[data-comic-theme] #experience .studio-role-screen-context {
+  color:var(--studio-muted);
+  font-size:13px;
+}
+.studio.professional-mode[data-comic-theme] #experience .studio-role-exhibit[data-active="true"] .studio-role-screen-header h3 {
+  color:var(--studio-accent);
+}
+
+/* Skills. A selectable directory with a project-evidence detail panel. */
+.studio.professional-mode[data-comic-theme] #skills .studio-skills-explorer {
+  display:grid;
+  grid-template-columns:minmax(185px,.35fr) minmax(0,1.65fr);
+  gap:24px;
+}
+.studio.professional-mode[data-comic-theme] #skills .studio-skills-categories {
+  grid-template-columns:minmax(0,1fr);
+  align-content:start;
+  gap:8px;
+}
+.studio.professional-mode[data-comic-theme] #skills .studio-skills-categories button {
+  border-radius:4px;
+  background:transparent;
+  border:0;
+  border-bottom:1px solid var(--studio-border);
+}
+.studio.professional-mode[data-comic-theme] #skills .studio-skills-categories button[aria-pressed="true"] {
+  background:transparent;
+  color:var(--studio-accent);
+  border-color:var(--studio-accent);
+}
+.studio.professional-mode[data-comic-theme] #skills .studio-skills-workspace {
+  background:transparent;
+  border:0;
+  grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);
+  gap:24px;
+}
+.studio.professional-mode[data-comic-theme] #skills .studio-skill-bank {
+  padding:0;
+}
+.studio.professional-mode[data-comic-theme] #skills .studio-skill-bank ul {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:0 16px;
+}
+.studio.professional-mode[data-comic-theme] #skills .studio-skill-bank button {
+  width:100%;
+  border:0;
+  border-bottom:1px solid var(--studio-border);
+  border-radius:0;
+  background:transparent;
+  color:var(--studio-ink);
+  padding:10px 4px;
+  font-size:14px;
+}
+.studio.professional-mode[data-comic-theme] #skills .studio-skill-bank button[aria-pressed="true"] {
+  background:transparent;
+  color:var(--studio-accent);
+  border-color:var(--studio-accent);
+}
+.studio.professional-mode[data-comic-theme] #skills .studio-skill-inspector {
+  border:0;
+  border-inline-start:1px solid var(--studio-border);
+  border-radius:0;
+  background:transparent;
+  min-height:240px;
+  padding:0 0 0 24px;
+}
+.professional-skill-mark {
+  display:grid;
+  grid-template-columns:repeat(5,4px);
+  gap:3px;
+  align-content:center;
+  padding:8px;
+}
+.professional-skill-mark i {
+  width:4px;height:4px;
+  background:var(--studio-accent);
+  opacity:.65;
+  animation:professional-dot-in .42s var(--dot-delay) both;
+}
+.professional-skill-mark i:nth-child(3n) {opacity:.25;}
+@keyframes professional-dot-in {from {opacity:0;transform:translate(10px,-9px) scale(.4);}to {transform:none;}}
+@media(prefers-reduced-motion:reduce){.professional-skill-mark i {animation:none;}}
+.studio.professional-mode[data-comic-theme] #skills .studio-education > div {
+  background:transparent;
+  padding:16px 0;
+  border:0;
+  border-top:1px solid var(--studio-border);
+}
+
+/* Personal interests and contact use open editorial rows. */
+.studio.professional-mode[data-comic-theme] #personality .personality-interests {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:32px;
+}
+.studio.professional-mode[data-comic-theme] #personality .personality-interests > li {
+  background:transparent;
+  border:0;
+  border-top:1px solid var(--studio-border);
+  border-radius:0;
+  padding:20px 0;
+}
+.studio.professional-mode[data-comic-theme] #personality .movie-favorites button {
+  grid-template-columns:44px 2ch minmax(0,1fr) auto;
+  min-height:70px;
+  gap:12px;
+}
+.studio.professional-mode[data-comic-theme] #personality .movie-favorites img {width:44px;height:58px;}
+.studio.professional-mode[data-comic-theme] #personality .movie-favorites strong {font-size:15px;}
+.studio.professional-mode[data-comic-theme] #contact .professional-contact-links {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:16px;
+  margin-top:24px;
+  padding-bottom:24px;
+  border-bottom:1px solid var(--studio-border);
+}
+.professional-contact-links p {color:var(--studio-muted);}
+.professional-contact-links > div {display:flex;flex-wrap:wrap;gap:16px;}
+.professional-contact-links a {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:10px 0;
+  color:var(--studio-accent);
+  text-decoration:none;
+  border-bottom:1px solid var(--studio-accent);
+}
+@media(max-width:850px) {
+  .studio.professional-mode[data-comic-theme] #projects[data-work-view="original"] > .studio-gallery-layout {
+    width:calc(100% - 36px);
+    gap:16px;
+  }
+  .studio.professional-mode[data-comic-theme] #projects[data-work-view="original"] .studio-gallery-sidebar {
+    grid-template-columns:minmax(0,1fr);
+    gap:16px;
+  }
+  .studio.professional-mode[data-comic-theme] #projects .project-view-options {grid-column:1;justify-self:start;}
+  .studio.professional-mode[data-comic-theme] #projects .studio-project-index {gap:5px 12px;}
+  .studio.professional-mode[data-comic-theme] #projects[data-work-view="original"] .studio-projects > .studio-project {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"heading" "art" "notes" "link";
+    gap:12px;
+    min-height:0;
+    padding:36px 0;
+  }
+  .studio.professional-mode[data-comic-theme] #experience .studio-role-screen {
+    grid-template-columns:minmax(0,1fr);
+    gap:12px;
+    padding-block:24px;
+  }
+  .studio.professional-mode[data-comic-theme] #skills .studio-skills-explorer,
+  .studio.professional-mode[data-comic-theme] #skills .studio-skills-workspace {
+    grid-template-columns:minmax(0,1fr);
+  }
+  .studio.professional-mode[data-comic-theme] #skills .studio-skills-categories {grid-template-columns:repeat(3,minmax(0,1fr));}
+  .studio.professional-mode[data-comic-theme] #skills .studio-skills-categories button {grid-template-columns:minmax(0,1fr);gap:4px;text-align:start;padding:8px;}
+  .studio.professional-mode[data-comic-theme] #skills .studio-skills-categories button small {justify-self:start;}
+  .studio.professional-mode[data-comic-theme] #personality .personality-interests {grid-template-columns:minmax(0,1fr);gap:16px;}
+}
+
+.studio.professional-mode[data-comic-theme] #main #experience .studio-role-gallery-index h2 {
+  font-size:clamp(28px,3.1vw,44px);
+  white-space:normal;
+  overflow-wrap:normal;
+}
+.studio.professional-mode[data-comic-theme] #experience .studio-role-screen-header {
+  justify-content:flex-start;
+  gap:12px;
+}
+.studio.professional-mode[data-comic-theme] #experience .studio-role-gallery-index {overflow:visible;}
+
+/* Open content surfaces. Keep the patterns and the actual project artwork in focus. */
+.studio.professional-mode[data-comic-theme] #projects[data-work-view="original"] .studio-project-visual::before {
+  display:none;
+}
+.studio.professional-mode[data-comic-theme] #projects .studio-project-visual .project-illustration {
+  stroke:var(--studio-accent);
+  color:var(--studio-accent);
+}
+.studio.professional-mode[data-comic-theme] #projects .project-illustration :is(.project-panel,text) {
+  fill:var(--studio-background);
+  stroke:var(--studio-accent);
+}
+.studio.professional-mode[data-comic-theme] #projects .project-illustration text {
+  stroke:none;
+  fill:var(--studio-ink);
+}
+.studio.professional-mode[data-comic-theme] #projects .project-illustration .project-wire {
+  stroke:var(--studio-accent);
+}
+.studio.professional-mode[data-comic-theme] #projects .studio-project-visual .project-illustration {
+  filter:none;
+}
+.studio.professional-mode[data-comic-theme] #projects :is(.studio-search input,.studio-filters button,.project-view-options a,.project-view-options button) {
+  background:transparent;
+  border:0;
+  border-bottom:1px solid var(--studio-border);
+  border-radius:0;
+  box-shadow:none;
+}
+.studio.professional-mode[data-comic-theme] #projects :is(.studio-filters button[aria-pressed="true"],.project-view-options a:hover,.project-view-options button:hover) {
+  color:var(--studio-accent);
+  background:transparent;
+  border-color:var(--studio-accent);
+}
+.studio.professional-mode[data-comic-theme] #skills .studio-skills-categories button[aria-pressed="true"],
+.studio.professional-mode[data-comic-theme] #skills .studio-skill-bank button[aria-pressed="true"] {
+  font-weight:600;
+  box-shadow:none;
+}
+.studio.professional-mode[data-comic-theme] #contact .match-contact .portfolio-chat {
+  --chat-base:transparent;
+  --chat-side:transparent;
+  --chat-panel:transparent;
+  --chat-side-field:color-mix(in srgb,var(--studio-background) 85%,transparent);
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+}
+.studio.professional-mode[data-comic-theme] #contact .chat-workbench .chat-sidebar {
+  border-inline-end:1px solid var(--studio-border);
+}
+.studio.professional-mode[data-comic-theme] #contact .chat-workbench :is(.chat-main,.chat-workbench-toolbar,.chat-composer-dock,.chat-question,.chat-source) {
+  background:transparent;
+  border-radius:0;
+  box-shadow:none;
+}
+.studio.professional-mode[data-comic-theme] #contact .chat-workbench :is(.chat-topic-search,.chat-compose,.chat-source) {
+  background:transparent;
+  border:0;
+  border-bottom:1px solid var(--studio-border);
+  border-radius:0;
+}
+.studio.professional-mode[data-comic-theme] #contact .chat-workbench .chat-source {
+  padding-inline-start:0;
+}
+.studio.professional-mode[data-comic-theme] #contact .chat-workbench .chat-compose {
+  padding:8px 0;
+}
+@media(max-width:850px) {
+  .studio.professional-mode[data-comic-theme] #skills .studio-skill-inspector {
+    border-inline-start:0;
+    border-top:1px solid var(--studio-border);
+    padding:24px 0 0;
+    min-height:0;
+  }
+  .studio.professional-mode[data-comic-theme] #contact .chat-workbench .chat-sidebar {
+    border-inline-end:0;
+    border-bottom:1px solid var(--studio-border);
+  }
+}
+
+/* Shared chapter alignment and readable, open controls in both themes. */
+.studio.professional-mode[data-comic-theme] #main > .studio-section {
+  scroll-margin-top: 0;
+}
+.studio.professional-mode[data-comic-theme] #main > .studio-section > .studio-wrap,
+.studio.professional-mode[data-comic-theme] #main > #projects[data-work-view="original"] > .studio-gallery-layout {
+  width: min(100% - 2 * clamp(18px, 4vw, 56px), 1280px);
+  margin-inline: auto;
+}
+.studio.professional-mode[data-comic-theme] #main #skills :is(.studio-skills-categories, .studio-skill-bank) button {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--studio-border);
+  border-radius: 0;
+  color: var(--studio-ink);
+  text-align: start;
+  box-shadow: none;
+}
+.studio.professional-mode[data-comic-theme] #main #skills :is(.studio-skills-categories, .studio-skill-bank) button[aria-pressed="true"] {
+  background: transparent;
+  border-color: var(--studio-accent);
+  color: var(--studio-accent);
+}
+.studio.professional-mode[data-comic-theme] #main #skills :is(.studio-skills-workspace, .studio-skill-bank, .studio-skill-inspector) {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+.studio.professional-mode[data-comic-theme] #main #skills .studio-skill-bank {
+  border: 0;
+  padding: 0;
+}
+.studio.professional-mode[data-comic-theme] #main #skills .studio-skill-bank ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+.studio.professional-mode[data-comic-theme] #main #skills .studio-skills-categories button small {
+  color: var(--studio-muted);
+}
+@media (max-width: 850px) {
+  .studio.professional-mode[data-comic-theme] #main #skills .studio-skills-categories {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .studio.professional-mode[data-comic-theme] #main #skills .studio-skills-categories button {
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    padding-inline: 0;
+    gap: 8px;
+  }
+}
+
+.studio.professional-mode #about.professional-about-anchor {scroll-margin-top:0;}
+
+/* Full-screen particle environment and a handwritten monogram. */
+.professional-atmosphere {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: #b7c8db;
+  opacity: 0;
+  transition: opacity .35s ease;
+}
+.studio.professional-mode[data-particle-chapter="home"] .professional-atmosphere {
+  opacity: 1;
+}
+.professional-signature {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: scale(1.12) rotate(-7deg);
+  opacity: .8;
+  filter: drop-shadow(0 0 6px currentColor);
+}
+.professional-signature-trace {
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  opacity: .34;
+  stroke-dasharray: 1;
+  animation: professional-signature-reveal 4.5s cubic-bezier(.22, .7, .18, 1) both;
+}
+.professional-signature-orbit {
+  stroke: currentColor;
+  stroke-width: .8;
+  vector-effect: non-scaling-stroke;
+  opacity: .12;
+  stroke-dasharray: .12 .88;
+  animation: professional-orbit-travel 22s linear infinite;
+}
+.professional-signature-orbit-secondary {
+  opacity: .2;
+  animation-duration: 31s;
+  animation-direction: reverse;
+}
+.professional-ambient-glow {
+  position: absolute;
+  inset: -30%;
+  background: radial-gradient(ellipse at 68% 40%, #6183b416 0, transparent 38%), radial-gradient(ellipse at 28% 66%, #8074b00c 0, transparent 36%);
+  animation: professional-ambient-drift 18s ease-in-out infinite alternate;
+}
+@keyframes professional-signature-reveal {
+  from {stroke-dashoffset: 1; opacity: .08;}
+  to {stroke-dashoffset: 0; opacity: .34;}
+}
+@keyframes professional-orbit-travel {to {stroke-dashoffset: -1;}}
+@keyframes professional-ambient-drift {
+  from {transform: translate(-5%, 2%) rotate(-8deg);}
+  to {transform: translate(7%, -3%) rotate(8deg);}
+}
+@media (max-width: 760px) {
+  .professional-signature {transform: scale(1.62) rotate(-17deg);}
+  .professional-signature-trace {stroke-width: 1.2; opacity: .23;}
+}
+@media (prefers-reduced-motion: reduce) {
+  .professional-signature-trace, .professional-signature-orbit, .professional-ambient-glow {animation: none;}
+  .professional-atmosphere {transition: none;}
+}
+
+/* The live particles occupy the actual heading and project art positions. */
+.studio.professional-mode:has(.professional-particle-field canvas[data-ready]) #main h2[data-particle-heading="true"] {
+  color: transparent !important;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+.studio.professional-mode[data-comic-theme] #projects[data-work-view="original"] .studio-project-visual[data-particle-artwork] {
+  min-height: 0;
+  aspect-ratio: 16 / 10;
+}
+.studio.professional-mode:has(.professional-particle-field canvas[data-unavailable]) #projects .studio-project-visual[data-particle-artwork] {
+  display: none;
+}
+
+.studio.professional-mode[data-comic-theme] #main > :is(#projects, #experience, #skills, #personality, #contact) {
+  padding-block-start: clamp(24px, 4svh, 48px);
+}
+
+.studio.professional-mode .professional-cover[data-static="true"] .professional-about-art,
+.studio.professional-mode:has(.professional-particle-field canvas[data-unavailable]) .professional-about-art {display:none;}
+.studio.professional-mode .professional-cover[data-static="true"] .professional-about-identity {grid-template-columns:1fr;}

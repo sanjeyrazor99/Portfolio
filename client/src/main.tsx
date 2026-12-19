@@ -16,6 +16,7 @@ import "./index.css";
 import "./studio.css";
 import "./pitch.css";
 import "./matchday.css";
+import "./pages/professional.css";
 
 const root = document.getElementById("root")!;
 if (root.hasChildNodes()) hydrateRoot(root, <App />);

@@ -1,6 +1,8 @@
 import { portfolioBase } from "@/lib/portfolioBase";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Check, CircleDot, Copy, Film, Layers, Menu, Tv } from "lucide-react";
+import ParticlePortrait from "@/components/portfolio/ParticlePortrait";
+import ProfessionalCover from "@/components/portfolio/ProfessionalCover";
 import FavoriteWallpapers from "@/components/portfolio/FavoriteWallpapers";
 import ExperienceGallery from "@/components/portfolio/ExperienceGallery";
 import { supportsPitchCanvas } from "@/components/portfolio/PitchBall";
@@ -51,18 +53,19 @@ const projectVisuals = {
 } satisfies Record<ProjectKind, { stages: string[] }>;
 
 
-export default function Home() {
+export default function Home({ professional = false }: { professional?: boolean } = {}) {
   const studio = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDetailsElement>(null);
   const coverSequence = useRef<HTMLDivElement>(null);
   const [matchView, setMatchView] = useState<"play" | "standard">("standard");
   const playMatch = matchView === "play";
   const [matchUnavailable, setMatchUnavailable] = useState(false);
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [theme, setTheme] = useState<"light" | "dark">(professional ? "dark" : "light");
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("portfolio-comic-theme");
+      const saved = localStorage.getItem(professional ? "portfolio-professional-theme" : "portfolio-comic-theme");
+      if (professional && saved === null) return;
       if (saved === "light" || saved === "dark") setTheme(saved);
       else if (window.matchMedia("(prefers-color-scheme: dark)").matches) setTheme("dark");
     } catch {
@@ -74,7 +77,7 @@ export default function Home() {
     const next = theme === "light" ? "dark" : "light";
     setTheme(next);
     try {
-      localStorage.setItem("portfolio-comic-theme", next);
+      localStorage.setItem(professional ? "portfolio-professional-theme" : "portfolio-comic-theme", next);
     } catch {
       // Keep the selected theme in memory.
     }
@@ -134,6 +137,9 @@ export default function Home() {
       if (!project) return;
       setMatchView("standard");
       const waypoint = document.getElementById(id);
+      // Existing anchors already receive native scroll navigation. Repeating it
+      // during hashchange can restart the smooth scroll at a different offset.
+      if (professional && event && waypoint) return;
       if (!waypoint) {
         setProjectKind("all");
         setQuery("");
@@ -173,7 +179,8 @@ export default function Home() {
   }
 
   return (
-    <div className="studio" ref={studio} data-comic-theme={theme}>
+    <div className={professional ? "studio professional-mode" : "studio"} ref={studio} data-comic-theme={theme} data-particle-chapter={professional ? chapter : undefined}>
+      {professional && <div className="professional-scene"><ParticlePortrait chapter={chapter} theme={theme} activeProject={activeProject} /></div>}
       <svg className="studio-portrait-inks" aria-hidden="true" width="0" height="0">
         <defs>
           <filter id="portrait-warm-ink" colorInterpolationFilters="sRGB">
@@ -195,7 +202,7 @@ export default function Home() {
       </nav>
       <a className="studio-skip" href="#main">Skip to content</a>
       <main id="main">
-        <div id="home" ref={coverSequence} className="studio-cover-sequence">
+        {professional ? <ProfessionalCover /> : <div id="home" ref={coverSequence} className="studio-cover-sequence">
           <div id="about" className="studio-about-anchor" aria-hidden="true" />
           <div className="studio-cover-shell" data-about-started={aboutStarted}>
             <section className="studio-hero" aria-labelledby="hero-name">
@@ -267,13 +274,14 @@ export default function Home() {
               </div>
             </section>
           </div>
-        </div>
+        </div>}
 
+        {professional && <div className="professional-flight-gap" aria-hidden="true" />}
         <section id="projects" className="studio-section studio-warm-section studio-work-gallery match-work"
           data-match-playing={playMatch ? "true" : undefined} data-work-view={playMatch ? undefined : "original"} aria-labelledby="work-heading">
           <div className={playMatch ? "studio-wrap studio-gallery-layout match-gallery" : "studio-wrap studio-gallery-layout"}>
             <aside className={playMatch ? "sr-only" : "studio-gallery-sidebar"}>
-              <p className="match-kicker">Project scouting</p>
+              {!professional && <p className="match-kicker">Project scouting</p>}
               <h2 id="work-heading">Selected work</h2>
               {!playMatch && (
                 <div className="project-view-options" role="group" aria-label="Choose how to explore projects">
@@ -312,11 +320,11 @@ export default function Home() {
               {visibleProjects.map(project => {
                 const { stages } = projectVisuals[project.kind];
                 return (
-                  <article key={project.id} id={`project-${project.id}`} className="studio-project" data-reveal>
+                  <article key={project.id} id={`project-${project.id}`} className="studio-project" data-reveal data-project-kind={project.kind}>
                     <figure className="studio-project-figure">
-                      <div className="studio-display-bar" aria-hidden="true"><span>{project.title}</span><span><i /> {projectKinds[project.kind]}</span></div>
-                      <div className="studio-project-visual" data-kind={project.kind} aria-hidden="true">
-                        <ProjectArtwork kind={project.kind} />
+                      {!professional && <div className="studio-display-bar" aria-hidden="true"><span>{project.title}</span><span><i /> {projectKinds[project.kind]}</span></div>}
+                      <div className="studio-project-visual" data-kind={project.kind} data-particle-artwork={professional || undefined} aria-hidden="true">
+                        {!professional && <ProjectArtwork kind={project.kind} />}
                       </div>
                       <figcaption>{stages.join(" → ")}</figcaption>
                     </figure>
@@ -340,20 +348,22 @@ export default function Home() {
           </div>
         </section>
 
+        {professional && <div className="professional-flight-gap" aria-hidden="true" />}
         <section id="experience" className="studio-section studio-warm-section" aria-labelledby="experience-heading">
           <div className="studio-wrap studio-experience-gallery-wrap">
-            <ExperienceGallery roles={experiences} />
+            <ExperienceGallery roles={experiences} professional={professional} />
           </div>
         </section>
 
+        {professional && <div className="professional-flight-gap" aria-hidden="true" />}
         <section id="skills" className="studio-section studio-warm-section" aria-labelledby="skills-heading">
-          <PitchReplay chapter="skills" />
+          {!professional && <PitchReplay chapter="skills" />}
           <div className="studio-wrap studio-skills-scene match-skills">
             <div className="studio-section-head" data-reveal="heading">
-              <div><p className="match-kicker">The squad</p><h2 id="skills-heading">Technical skills</h2></div>
+              <div>{!professional && <p className="match-kicker">The squad</p>}<h2 id="skills-heading">Technical skills</h2></div>
               <p>{chatProfile.education}</p>
             </div>
-            <SkillsExplorer />
+            <SkillsExplorer professional={professional} />
             <div className="studio-education" data-reveal>
               <div><h3>Coursework</h3><p>{chatProfile.coursework}</p></div>
               <div><h3>Certifications &amp; training</h3><ul>{certifications.map(item => <li key={item}>{item}</li>)}</ul></div>
@@ -361,10 +371,11 @@ export default function Home() {
           </div>
         </section>
 
+        {professional && <div className="professional-flight-gap" aria-hidden="true" />}
         <section id="personality" className="studio-section studio-warm-section" aria-labelledby="personality-heading">
           <div className="studio-wrap personality-content">
             <header className="match-heading">
-              <h2 id="personality-heading">Personality</h2>
+              <h2 id="personality-heading">{professional ? "Beyond work" : "Personality"}</h2>
               <p className="personality-intro">{personality.intro}</p>
             </header>
             <ul className="personality-interests">
@@ -375,17 +386,23 @@ export default function Home() {
           </div>
         </section>
 
+        {professional && <div className="professional-flight-gap" aria-hidden="true" />}
         <section id="contact" className="studio-section studio-warm-section" aria-labelledby="contact-heading">
-          <PitchReplay chapter="contact" />
-          <div className="match-tunnel" aria-hidden="true">
+          {!professional && <PitchReplay chapter="contact" />}
+          {!professional && <div className="match-tunnel" aria-hidden="true">
             {Array.from({ length: 8 }, (_, index) => (
               <i key={index} style={{ transform: `translateZ(${index * -105}px)` }} />
             ))}
-          </div>
+          </div>}
           <div id="contact-panel" className="studio-wrap studio-chat-workspace match-contact">
             <header className="match-heading">
-              <p className="match-kicker">Mixed zone</p>
+              {!professional && <p className="match-kicker">Mixed zone</p>}
               <h2 id="contact-heading">Let’s talk.</h2>
+              {professional && <div className="professional-contact-links">
+                <p>{chatProfile.availability}</p>
+                <div><a href={"mailto:" + portfolioLinks.email}>Email me <ArrowUpRight size={17} aria-hidden="true" /></a>
+                  <a href={portfolioLinks.linkedin} target="_blank" rel="noreferrer">LinkedIn <ArrowUpRight size={17} aria-hidden="true" /></a></div>
+              </div>}
             </header>
             <PortfolioChat>
               <a href={"mailto:" + portfolioLinks.email}>Email</a>

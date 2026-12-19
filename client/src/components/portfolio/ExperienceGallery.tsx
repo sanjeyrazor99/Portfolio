@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowDownRight } from "lucide-react";
 import type { Experience } from "@/data/portfolio";
 
-export default function ExperienceGallery({ roles }: { roles: readonly Experience[] }) {
+export default function ExperienceGallery({ roles, professional = false }: { roles: readonly Experience[]; professional?: boolean }) {
   const gallery = useRef<HTMLDivElement>(null);
   const ball = useRef<SVGSVGElement>(null);
   const [active, setActive] = useState(0);
@@ -87,9 +87,15 @@ export default function ExperienceGallery({ roles }: { roles: readonly Experienc
       <div className="studio-role-exhibits">
         {roles.length > 0 && (
           <svg ref={ball} className="studio-timeline-ball" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            {professional ? <>
+              <circle cx="12" cy="12" r="11" fill="#0b1017" stroke="#9dbfe3" />
+              <circle cx="12" cy="12" r="4.5" fill="#d9e6f5" />
+              <circle cx="12" cy="4" r="1.7" fill="#a5c5ec" />
+            </> : <>
             <circle cx="12" cy="12" r="11" fill="#fff7e5" stroke="#253455" />
             <path fill="#253455" d="m12 7 4.6 3.4-1.8 5.3H9.2l-1.8-5.3zM8 2.3 6 6l-4.2.9A11 11 0 0 1 8 2.3Zm8 0 2 3.7 4.2.9A11 11 0 0 0 16 2.3ZM1.5 15l4 1 1 4.1A11 11 0 0 1 1.5 15Zm21 0-4 1-1 4.1a11 11 0 0 0 5-5.1ZM9 22l3-3 3 3a11 11 0 0 1-6 0Z" />
             <path d="m12 7 0-5m4.6 8.4 5.6-3.5m-7.4 8.8 3.1 4.8m-8.7-4.8-3.1 4.8m1.3-10.1L2 7" fill="none" stroke="#253455" strokeWidth=".6" />
+            </>}
           </svg>
         )}
         {roles.map((role, index) => (

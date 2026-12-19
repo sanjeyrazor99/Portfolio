@@ -37,7 +37,9 @@ describe("Portfolio content and static delivery", () => {
   it("prerenders every important recruiter-facing detail without WebGL", () => {
     const html = renderToString(<App />);
     for (const term of [
-      "SANJEY",
+      "Sanjey Manian",
+      "professional-mode",
+      "professional-cover",
       "NGAI",
       "The Data Mine",
       "Handshake AI",

@@ -76,7 +76,8 @@ export function useStudioMotion(rootRef: RefObject<HTMLDivElement | null>, onAct
       for (const card of root.querySelectorAll<HTMLElement>("#project-carousel > .studio-project")) {
         const figure = card.querySelector<HTMLElement>(".studio-project-figure");
         if (!figure) continue;
-        const center = card.getBoundingClientRect().top + figure.offsetHeight / 2;
+        const bounds = figure.getBoundingClientRect();
+        const center = root.classList.contains("professional-mode") ? bounds.top + bounds.height / 2 : card.getBoundingClientRect().top + figure.offsetHeight / 2;
         const offset = (center - viewport * .48) / (viewport * .6);
         if (motion) card.style.setProperty("--project-offset", String(Math.max(-1, Math.min(1, offset))));
         if (Math.abs(offset) < distance) {
@@ -89,7 +90,8 @@ export function useStudioMotion(rootRef: RefObject<HTMLDivElement | null>, onAct
         onActiveProject(closest);
       }
       const scenes = chapters.map(chapter => ({ chapter, bounds: chapter.getBoundingClientRect() }));
-      let nextChapter = about && about.getBoundingClientRect().top <= 1 ? "about" : "home";
+      const aboutThreshold = root.classList.contains("professional-mode") ? viewport * .13 : 1;
+      let nextChapter = about && about.getBoundingClientRect().top <= aboutThreshold ? "about" : "home";
       for (const { chapter, bounds } of scenes) {
         if (bounds.top <= viewport * .38) nextChapter = chapter.id;
       }
