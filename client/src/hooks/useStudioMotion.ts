@@ -90,7 +90,7 @@ export function useStudioMotion(rootRef: RefObject<HTMLDivElement | null>, onAct
         onActiveProject(closest);
       }
       const scenes = chapters.map(chapter => ({ chapter, bounds: chapter.getBoundingClientRect() }));
-      const aboutThreshold = root.classList.contains("professional-mode") ? viewport * .13 : 1;
+      const aboutThreshold = root.classList.contains("professional-mode") ? Math.max(110, viewport * .13) : 1;
       let nextChapter = about && about.getBoundingClientRect().top <= aboutThreshold ? "about" : "home";
       for (const { chapter, bounds } of scenes) {
         if (bounds.top <= viewport * .38) nextChapter = chapter.id;

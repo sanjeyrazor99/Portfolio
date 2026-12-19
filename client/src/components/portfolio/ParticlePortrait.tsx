@@ -432,7 +432,7 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
         // A single continuous scroll interval joins each pair of chapters.
         for (const { name, top } of sectionTops) {
           if (top > innerHeight * 1.2) break;
-          const arrival = name === "about" ? .13 : .38;
+          const arrival = name === "about" ? Math.max(.13, 110 / innerHeight) : .38;
           if (top <= innerHeight * arrival) {
             from = to = name;
             continue;
