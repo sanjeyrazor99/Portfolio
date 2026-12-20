@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Maximize, Minimize, RotateCcw, Crosshair, Shield, Zap, Radio } from "lucide-react";
 import { matchProjects } from "@/data/projects";
+import { pulseHaptic } from "@/lib/haptics";
 import { PitchCanvasBoundary } from "../PitchBall";
 import GalaxyProjectVisual from "./GalaxyProjectVisual";
 import SignalChallenge from "./SignalChallenge";
@@ -183,8 +184,10 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
       <PitchCanvasBoundary>
         <GalaxyScene game={game} input={input} theme={theme} visible={visible} revealRef={revealRef} onHit={remaining => {
           setShield(remaining);
+          if (remaining > 0) pulseHaptic("hit");
           if (remaining > 0 && !game.signalUsed) openSignal();
-        }} onHullHit={setHull} onSwarmCharge={setSwarmCharge} onRetry={() => { clearInput(); setPhase("retry"); }} onUnlock={index => {
+        }} onHullHit={remaining => { setHull(remaining); pulseHaptic("damage"); }} onSwarmCharge={setSwarmCharge} onRetry={() => { clearInput(); setPhase("retry"); }} onUnlock={index => {
+          pulseHaptic("unlock");
           clearInput();
           setUnlocked(index + 1);
           setPhase("project");

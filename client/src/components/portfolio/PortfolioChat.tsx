@@ -1,7 +1,6 @@
 import { contactCopy } from "@/data/content";
-import { portfolioBase } from "@/lib/portfolioBase";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { ArrowUpRight, SquarePen, Send, Check, FileText, Search, MessageSquare, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ArrowUpRight, SquarePen, ArrowUp, Check, FileText, Search, ListFilter, ChevronDown } from "lucide-react";
 import {
   topics,
   type PortfolioAnswer,
@@ -9,6 +8,7 @@ import {
 } from "@/lib/portfolioChat";
 import { fetchPortfolioAnswer, type AnswerMode } from "@/lib/portfolioChatApi";
 import PortfolioSuggestion from "./PortfolioSuggestion";
+import GuideOrb from "./GuideOrb";
 
 interface Turn {
   id: number;
@@ -18,7 +18,7 @@ interface Turn {
 
 export default function PortfolioChat({ children }: { children?: ReactNode }) {
   const [topicQuery, setTopicQuery] = useState("");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [topicsOpen, setTopicsOpen] = useState(false);
   const visibleTopics = topics.filter(topic => (topic.title + " " + topic.question).toLowerCase().includes(topicQuery.trim().toLowerCase()));
   const [question, setQuestion] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -69,8 +69,8 @@ export default function PortfolioChat({ children }: { children?: ReactNode }) {
   useEffect(() => {
     const conversation = log.current;
     if (!conversation) return;
-    const latest = conversation.lastElementChild;
-    conversation.scrollTop = latest && turns.length
+    const latest = Array.from(conversation.querySelectorAll(".guide-turn")).at(-1);
+    conversation.scrollTop = latest && (turns.length || pending)
       ? conversation.scrollTop + latest.getBoundingClientRect().top - conversation.getBoundingClientRect().top
       : 0;
   }, [turns, pending]);
@@ -80,171 +80,110 @@ export default function PortfolioChat({ children }: { children?: ReactNode }) {
     void ask(question);
   }
 
+  function resetConversation() {
+    request.current?.abort();
+    request.current = null;
+    setPending("");
+    setMode(null);
+    setQuestion("");
+    setTurns([]);
+    setVisited([]);
+    setNotice("Conversation reset.");
+    input.current?.focus();
+  }
+
   return (
-    <section className="portfolio-chat chat-workbench" data-chat-pulse={turnId.current + (pending ? 1 : 0)} data-chat-busy={!!pending} data-sidebar-open={sidebarOpen} aria-labelledby="portfolio-chat-title">
-      <aside className="chat-sidebar" id="chat-topic-sidebar" hidden={!sidebarOpen} aria-label="Portfolio guide topics">
-        <div className="chat-header">
+    <section className="portfolio-chat guide-chat" data-chat-pulse={turnId.current + (pending ? 1 : 0)}
+      data-chat-busy={!!pending} aria-labelledby="portfolio-chat-title">
+      <header className="guide-header">
+        <div className="guide-identity">
+          <GuideOrb busy={!!pending} />
           <div>
             <h2 id="portfolio-chat-title">Ask about Sanjey</h2>
-          </div>
-          <button
-            type="button"
-            className="chat-reset"
-            aria-label="Start a new conversation"
-            title="Start over"
-            onClick={() => {
-              request.current?.abort();
-              request.current = null;
-              setPending("");
-              setMode(null);
-              setQuestion("");
-              setTurns([]);
-              setVisited([]);
-              setNotice("Conversation reset.");
-              input.current?.focus();
-            }}
-          >
-            <SquarePen size={18} aria-hidden="true" />
-          </button>
-        </div>
-        <label className="chat-topic-search">
-          <Search size={17} aria-hidden="true" />
-          <span className="sr-only">Search topics</span>
-          <input type="search" value={topicQuery} onChange={event => setTopicQuery(event.target.value)} placeholder="Search topics" />
-        </label>
-        <div className="chat-discovery">
-          <div>
-            <span>Explore by topic</span>
-
-          </div>
-          <progress
-            value={visited.length}
-            max={topics.length}
-            aria-label="Portfolio topics explored"
-          />
-          <div className="chat-topic-map">
-            {visibleTopics.length === 0 && <p>No matching topics.</p>}
-            {visibleTopics.map(topic => (
-              <button
-                key={topic.id}
-                type="button"
-                disabled={!!pending}
-                onClick={() => void ask(topic.question)}
-                title={topic.question}
-                aria-label={
-                  topic.title +
-                  (visited.includes(topic.id) ? ", explored" : ", ask a question")
-                }
-              >
-                {visited.includes(topic.id) ? <Check size={17} aria-hidden="true" /> : <MessageSquare size={17} aria-hidden="true" />}
-                {topic.title}
-              </button>
-            ))}
+            <p>{pending ? "Searching portfolio sources" : mode === "model" ? "AI-assisted · Portfolio sources" : "Portfolio guide"}</p>
           </div>
         </div>
-        <div className="chat-contact-links">{children}</div>
-      </aside>
-      <div className="chat-main">
-        <div className="chat-workbench-toolbar">
-          <button type="button" aria-controls="chat-topic-sidebar" aria-expanded={sidebarOpen}
-            aria-label={sidebarOpen ? "Hide topics" : "Show topics"} onClick={() => setSidebarOpen(value => !value)}>
-            {sidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
+        <div className="guide-actions">
+          <button type="button" className="guide-action" aria-controls="chat-topic-sidebar" aria-expanded={topicsOpen}
+            onClick={() => setTopicsOpen(value => !value)}>
+            <ListFilter size={17} aria-hidden="true" /><span>Topics</span><ChevronDown size={13} aria-hidden="true" />
           </button>
-          <span className="chat-topic-count" title="Topics explored">{visited.length}/{topics.length} explored</span>
-          {mode && <span className="chat-answer-mode">{mode === "model" ? "AI-assisted" : mode === "retrieval" ? "Portfolio API" : "Portfolio sources"}</span>}
+          <button type="button" className="guide-action guide-reset" aria-label="Start a new conversation" title="Start over" onClick={resetConversation}>
+            <SquarePen size={17} aria-hidden="true" /><span>New chat</span>
+          </button>
           <PortfolioSuggestion />
-          <img className="chat-profile" src={portfolioBase + "sanjey-portrait.png"} alt="" width={30} height={30} />
         </div>
-        <div
-          className="chat-log" data-empty={turns.length === 0 && !pending}
-          ref={log}
-          role="log"
-          aria-label="Portfolio conversation"
-          aria-live="polite"
-          aria-relevant="additions"
-        >
-          {turns.length === 0 && !pending && (
-            <div className="chat-welcome">
-              <h3>{contactCopy.welcome}</h3>
-              <p>{contactCopy.prompt}</p>
-            </div>
-          )}
-          {turns.map(turn => (
-            <div className="chat-turn" key={turn.id}>
-              <p className="chat-question">
-                <span>You</span>
-                {turn.question}
-              </p>
-              <div className="chat-answer">
-                <span className="chat-answer-label">Portfolio guide</span>
-                <p>{turn.answer.text}</p>
-                {turn.answer.sources.length > 0 && <p className="chat-source-label">Sources</p>}
-                {turn.answer.sources.map((source, index) => (
-                  <details
-                    className="chat-source"
-                    key={source.id}
-                    open={index === 0}
-                  >
-                    <summary>
-                      <FileText size={16} aria-hidden="true" />
-                      {source.title}
-                    </summary>
-                    <p>{source.text}</p>
-                    <a href={source.href}>
-                      View in portfolio <ArrowUpRight size={16} aria-hidden="true" />
-                    </a>
-                  </details>
-                ))}
-              </div>
-            </div>
-          ))}
-          {pending && <div className="chat-turn">
-            <p className="chat-question"><span>You</span>{pending}</p>
-            <div className="chat-answer" aria-busy="true"><span className="chat-answer-label">Portfolio guide</span><p className="chat-searching">Searching portfolio sources<span aria-hidden="true">…</span></p></div>
-          </div>}
-        </div>
-        {suggestions.length > 0 && !pending && (
-          <div className="chat-followups" role="group" aria-label="Follow-up questions">
-            {suggestions.map(item => (
-              <button key={item} type="button" onClick={() => ask(item)}>
-                {item}
-                <ArrowUpRight size={16} aria-hidden="true" />
-              </button>
-            ))}
+      </header>
+      <aside className="guide-topic-tray" id="chat-topic-sidebar" hidden={!topicsOpen} aria-label="Portfolio guide topics">
+        <div className="guide-topic-tray-head">
+          <label className="guide-search">
+            <Search size={16} aria-hidden="true" />
+            <span className="sr-only">Search topics</span>
+            <input type="search" value={topicQuery} onChange={event => setTopicQuery(event.target.value)} placeholder="Search topics" />
+          </label>
+          <div className="guide-progress">
+            <span>{visited.length}/{topics.length} explored</span>
+            <progress value={visited.length} max={topics.length} aria-label="Portfolio topics explored" />
           </div>
-        )}
-        <div className="chat-composer-dock">
-          <form className="chat-compose" onSubmit={submit}>
-            <label htmlFor="portfolio-question" className="sr-only">
-              Ask a question about Sanjey's portfolio
-            </label>
-            <input
-              id="portfolio-question"
-              ref={input}
-              value={question}
-              onChange={event => setQuestion(event.target.value)}
-              maxLength={400}
-              autoComplete="off"
-              placeholder="Ask about a project or role…"
-              aria-describedby="chat-grounding"
-            />
-            <button
-              type="submit"
-              disabled={!question.trim() || !!pending}
-              aria-label="Ask question"
-            >
-              <Send size={18} aria-hidden="true" />
-            </button>
-          </form>
-          <p className="chat-grounding" id="chat-grounding">
-            {contactCopy.sources}
-          </p>
+        </div>
+        <div className="guide-topics">
+          {visibleTopics.length === 0 && <p>No matching topics.</p>}
+          {visibleTopics.map(topic => <button key={topic.id} type="button" disabled={!!pending}
+            onClick={() => { setTopicsOpen(false); void ask(topic.question); }}
+            title={topic.question} aria-label={topic.title + (visited.includes(topic.id) ? ", explored" : ", ask a question")}>
+            {topic.title}{visited.includes(topic.id) ? <Check size={15} aria-hidden="true" /> : <ArrowUpRight size={15} aria-hidden="true" />}
+          </button>)}
+        </div>
+      </aside>
+      <div className="guide-conversation" ref={log} role="log" aria-label="Portfolio conversation" aria-live="polite" aria-relevant="additions"
+        data-empty={turns.length === 0 && !pending}>
+        {turns.length === 0 && !pending && <div className="guide-welcome">
+          <h3>{contactCopy.welcome}</h3>
+          <p>{contactCopy.prompt}</p>
+          <div className="guide-starters" aria-label="Suggested questions">
+            {[topics[0], topics[1], topics[3], topics[5]].map(topic => <button type="button" key={topic.id}
+              onClick={() => void ask(topic.question)}>{topic.question}<ArrowUpRight size={17} aria-hidden="true" /></button>)}
+          </div>
+        </div>}
+        {turns.map(turn => <div className="guide-turn" key={turn.id}>
+          <div className="guide-question"><span>You</span><p>{turn.question}</p></div>
+          <div className="guide-answer">
+            <span className="guide-answer-label"><span className="guide-answer-mark" aria-hidden="true" />Portfolio guide</span>
+            <p>{turn.answer.text}</p>
+            {turn.answer.sources.length > 0 && <div className="guide-sources">
+              <p className="guide-source-label">{turn.answer.sources.length} portfolio {turn.answer.sources.length === 1 ? "source" : "sources"}</p>
+              {turn.answer.sources.map(source => <details key={source.id}>
+                <summary><FileText size={15} aria-hidden="true" /><span>{source.title}</span><ChevronDown size={15} aria-hidden="true" /></summary>
+                <p>{source.text}</p>
+                <a href={source.href}>View in portfolio <ArrowUpRight size={14} aria-hidden="true" /></a>
+              </details>)}
+            </div>}
+          </div>
+        </div>)}
+        {pending && <div className="guide-turn">
+          <div className="guide-question"><span>You</span><p>{pending}</p></div>
+          <div className="guide-answer" aria-busy="true">
+            <span className="guide-answer-label"><span className="guide-answer-mark" aria-hidden="true" />Portfolio guide</span>
+            <p className="guide-searching">Searching portfolio sources <span aria-hidden="true"><i/><i/><i/></span></p>
+          </div>
+        </div>}
+        {suggestions.length > 0 && !pending && <div className="guide-followups" role="group" aria-label="Follow-up questions">
+          {suggestions.map(item => <button key={item} type="button" onClick={() => void ask(item)}>{item}<ArrowUpRight size={14} aria-hidden="true" /></button>)}
+        </div>}
+      </div>
+      <div className="guide-composer">
+        <form className="guide-form" onSubmit={submit}>
+          <label htmlFor="portfolio-question" className="sr-only">Ask a question about Sanjey's portfolio</label>
+          <input id="portfolio-question" ref={input} value={question} onChange={event => setQuestion(event.target.value)}
+            maxLength={400} autoComplete="off" placeholder="Ask me anything about my portfolio…" aria-describedby="chat-grounding" />
+          <button type="submit" disabled={!question.trim() || !!pending} aria-label="Ask question"><ArrowUp size={20} aria-hidden="true" /></button>
+        </form>
+        <div className="guide-footer">
+          <p id="chat-grounding">{contactCopy.sources}</p>
+          <div className="guide-contact-links">{children}</div>
         </div>
       </div>
-      <span className="sr-only" role="status">
-        {notice}
-      </span>
+      <span className="sr-only" role="status">{notice}</span>
     </section>
   );
 }
-

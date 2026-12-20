@@ -5,6 +5,7 @@ import { ArrowDownRight, ArrowUpRight, BriefcaseBusiness, Check, CircleDot, Code
 import ParticlePortrait from "@/components/portfolio/ParticlePortrait";
 import ProfessionalCover from "@/components/portfolio/ProfessionalCover";
 import FavoriteWallpapers from "@/components/portfolio/FavoriteWallpapers";
+import MusicInterest from "@/components/portfolio/MusicInterest";
 import ExperienceGallery from "@/components/portfolio/ExperienceGallery";
 import { supportsPitchCanvas } from "@/components/portfolio/PitchBall";
 import PitchReplay from "@/components/portfolio/PitchReplay";
@@ -13,6 +14,7 @@ import SkillsExplorer from "@/components/portfolio/SkillsExplorer";
 import PortfolioChat from "@/components/portfolio/PortfolioChat";
 import { aboutBio, personality } from "@/data/content";
 import { useStudioMotion } from "@/hooks/useStudioMotion";
+import { usePortfolioHaptics } from "@/hooks/usePortfolioHaptics";
 import {
   certifications,
   chatProfile,
@@ -158,6 +160,7 @@ export default function Home({ professional = false }: { professional?: boolean 
   const [activeProject, setActiveProject] = useState("");
   const [chapter, setChapter] = useState("home");
   useStudioMotion(studio, setActiveProject, setChapter);
+  usePortfolioHaptics(studio, chapter);
   const [copyStatus, setCopyStatus] = useState("");
 
   useEffect(() => {
@@ -224,7 +227,7 @@ export default function Home({ professional = false }: { professional?: boolean 
       });
     }
     const initialChapter = location.hash.slice(1);
-    if (links.some(([, href]) => href === location.hash)) {
+    if (links.some(([, href]) => href === location.hash) || initialChapter === "music") {
       frame = requestAnimationFrame(() => {
         const target = document.getElementById(initialChapter);
         if (target) moveTo(target, false);
@@ -477,6 +480,7 @@ export default function Home({ professional = false }: { professional?: boolean 
               {personality.interests.map(({ id, title }) => (
                 <FavoriteWallpapers key={id} kind={id} title={title} icon={personalityIcons[id]} professional={professional} />
               ))}
+              <MusicInterest professional={professional} />
             </ul>
           </div>
         </section>

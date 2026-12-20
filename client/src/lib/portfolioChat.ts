@@ -5,7 +5,7 @@ import {
   skillGroups,
   certifications,
 } from "../data/portfolio";
-import { aboutBio, favoriteAnime, favoriteMovies, favoritePlayers, favoriteTvShows } from "../data/content";
+import { aboutBio, favoriteArtists, favoriteAnime, favoriteMovies, favoritePlayers, favoriteTvShows } from "../data/content";
 
 export const topics = [
   {
@@ -154,6 +154,13 @@ export const portfolioSources: PortfolioSource[] = [
     topic: "interests",
   },
   {
+    id: "favorite-music",
+    title: "Music taste and favorite artists",
+    text: `Sanjey listens to a bit of everything, including hip-hop, R&B, J-pop, and Tamil film music. Some artists on rotation are ${favoriteArtists.map(artist => artist.name).join(", ")}. He is always open to discovering new music.`,
+    href: "#music",
+    topic: "interests",
+  },
+  {
     id: "favorite-anime",
     title: "Favorite anime",
     text: favoriteAnime.map((anime, index) => `${index + 1}. ${anime.title}`).join(". "),
@@ -197,6 +204,7 @@ export function answerPortfolio(
     /where.*worked|work history|experience overview/i.test(normalized);
   const recommends = /\b(recommend|suggest)\b|what.*(?:explore|look at|read|see).*next/i.test(normalized);
   const broadSkills = /what.*(?:technical skills|programming languages)|list.*skills|skills overview/i.test(normalized);
+  const musicQuestion = /\b(music|artists?|songs?|playlist|listen(?:s|ing)?)\b/i.test(normalized);
   const broadInterests = /(?:interests|favorites).*(?:outside|work)|outside of work|beyond work/i.test(normalized);
   let sources: PortfolioSource[];
   if (recommends) {
@@ -219,6 +227,8 @@ export function answerPortfolio(
       .filter(source => source.id.startsWith("experience-"));
   else if (broadSkills)
     sources = portfolioSources.filter(source => source.id.startsWith("skills-"));
+  else if (musicQuestion)
+    sources = portfolioSources.filter(source => source.id === "favorite-music");
   else if (broadInterests)
     sources = portfolioSources.filter(source => source.topic === "interests");
   else
@@ -273,7 +283,7 @@ export function answerPortfolio(
         : broadSkills
           ? "His skills span software and data engineering, AI and model evaluation, and creative and business work. The sources list specific technologies and tools."
           : broadInterests
-            ? "Sanjey enjoys soccer, movies, TV shows, and anime. His top favorites in each category are linked below."
+            ? "Sanjey enjoys soccer, movies, TV shows, anime, and a wide range of music. His favorites are linked below."
             : sources[0].text,
     sources,
     followups: followups.slice(0, 3),

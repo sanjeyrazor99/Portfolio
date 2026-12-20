@@ -11,7 +11,7 @@ export const contactCopy = {
 } as const;
 
 export const personality = {
-  intro: "I watch a lot of soccer, and I’m usually in the middle of a show or an anime. Here are a few favorites, plus the movies I keep coming back to.",
+  intro: "I watch a lot of soccer, movies, TV shows and anime, and I’m always listening to music. Here are some favorites I keep coming back to.",
   interests: [
     { id: "soccer", title: "Soccer", description: "Live matches, highlights, and replays." },
     { id: "movies", title: "Movies", description: "Anything from a big release to a movie I’ve been meaning to catch up on." },
@@ -57,4 +57,14 @@ export const favoriteAnime = [
   { title: "Attack on Titan", poster: "attack-on-titan.jpg", accent: "#f2b67d", wallpaper: "attack-on-titan-wide.jpg", position: "50% 56%" },
   { title: "Link Click", poster: "link-click.jpg", accent: "#a8ddff", wallpaper: "link-click-wide.jpg", position: "54% 43%" },
   { title: "Naruto", poster: "naruto.jpg", accent: "#ffbf78", wallpaper: "naruto-wide.jpg", position: "51% 44%" },
+] as const;
+
+export const favoriteArtists = [
+  { id: "don", name: "Don Toliver", track: "2AM", spotifyId: "5uPrfypTa0cHWgW3GDU1x6" },
+  { id: "tory", name: "Tory Lanez", track: "The Color Violet", spotifyId: "4IWgPVkKpKc5E9iEddmj2B" },
+  { id: "celine", name: "Celine Wanyi", track: "history", spotifyId: "4GCG4wue41tcJjOD6zhRWq" },
+  { id: "ado", name: "Ado", track: "Value", spotifyId: "4HzFvSBGQNWpDnALnw9PFA" },
+  { id: "anirudh", name: "Anirudh Ravichander", track: "Hangova (Tamil)", spotifyId: "2MvEcJxJAxCr31kA5wHwve" },
+  { id: "sennarin", name: "SennaRin", track: "ENDROLL", spotifyId: "0zqQccMOU98P0gPDhqgnGg" },
+  { id: "giveon", name: "GIVĒON", track: "Heartbreak Anniversary", spotifyId: "3FAJ6O0NOHQV8Mc5Ri6ENp" },
 ] as const;

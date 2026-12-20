@@ -20,6 +20,13 @@ describe("portfolio retrieval", () => {
       expect(portfolioSources.find(document => document.id === source.id)).toEqual(source);
     }
   });
+  it("answers questions about music using the artist list", () => {
+    const answer = answerPortfolio("What music does Sanjey listen to?");
+    expect(answer.sources[0].id).toBe("favorite-music");
+    expect(answer.sources[0].href).toBe("#music");
+    expect(answer.text).toContain("Don Toliver");
+    expect(answer.text).toContain("Ado");
+  });
   it("uses the previous source to resolve a short follow-up", () => {
     const answer = answerPortfolio("Tell me more about that", ["defense-intelligence"]);
     expect(answer.sources[0].id).toBe("defense-intelligence");
