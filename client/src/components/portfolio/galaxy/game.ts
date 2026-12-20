@@ -6,7 +6,11 @@ export type GalaxyControls = {
   pointer: [number, number] | null;
   firing: boolean;
   shot: boolean;
+  ability: SwarmAbility | null;
 };
+export type SwarmAbility = "shield" | "lance";
+export const swarmCosts = { shield: 35, lance: 60 } as const;
+export const initialSwarmCharge = 40;
 export type Laser = { x: number; y: number; z: number; vx: number; vy: number; active: boolean };
 export const targetDepth = -12;
 export const shipDepth = 5;
@@ -24,6 +28,7 @@ export function createGalaxy() {
     x: 0, y: 0, elapsed: 0, targetAge: 0, cooldown: 0, hitFlash: 0,
     targetX: 0, targetY: 0, index: 0, shield: targetShieldFor(0), hull: playerShield,
     enemyCooldown: 2.3, invulnerability: 0,
+    swarmCharge: initialSwarmCharge, swarmMode: null as SwarmAbility | null, swarmTime: 0, lanceX: 0, lanceY: 0,
     phase: "flight" as GalaxyPhase,
     lasers: createShots(24), enemies: createShots(12),
   };
@@ -45,6 +50,9 @@ export function retryGalaxy(game: GalaxyGame) {
   game.enemyCooldown = 2.3;
   game.invulnerability = 0;
   game.hitFlash = 0;
+  game.swarmCharge = initialSwarmCharge;
+  game.swarmMode = null;
+  game.swarmTime = 0;
   clearShots(game);
   game.phase = "flight";
 }

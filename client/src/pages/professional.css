@@ -1872,3 +1872,30 @@
 @media(max-width:760px) {
   .galaxy-visual-figure canvas {height:120px;}
 }
+
+.galaxy-swarm-controls {
+  position:absolute;z-index:2;right:24px;bottom:146px;width:218px;
+  color:var(--match-ink);font:500 11px/1.3 Inter,sans-serif;
+}
+.galaxy-swarm-status {display:flex;justify-content:space-between;gap:10px;color:var(--match-muted);}
+.galaxy-swarm-status strong {color:var(--match-ink);font-weight:500;}
+.galaxy-swarm-meter {height:3px;background:var(--match-line);margin:7px 0 9px;overflow:hidden;}
+.galaxy-swarm-meter i {display:block;height:100%;background:var(--match-accent);transition:width .2s linear;}
+.galaxy-swarm-actions {display:flex;gap:6px;}
+.galaxy-game .galaxy-swarm-actions button {display:flex;align-items:center;justify-content:center;gap:5px;flex:1;min-width:0;padding:7px 4px;font:500 11px/1.3 Inter,sans-serif;white-space:nowrap;}
+.galaxy-swarm-actions button:disabled {opacity:.43;cursor:default;}
+.galaxy-swarm-actions kbd {font:500 10px/1 Inter,sans-serif;color:var(--match-muted);}
+.galaxy-game:fullscreen .galaxy-swarm-controls {bottom:82px;}
+@media(max-width:760px) {
+  .galaxy-swarm-controls,.galaxy-game:fullscreen .galaxy-swarm-controls {right:12px;bottom:145px;width:144px;}
+  .galaxy-game:fullscreen .galaxy-swarm-controls {bottom:82px;}
+  .galaxy-swarm-actions kbd {display:none;}
+}
+@media(max-width:760px) {
+  .galaxy-swarm-controls {left:12px;right:auto;bottom:90px;width:min(185px,calc(100% - 116px));}
+  .galaxy-game:fullscreen .galaxy-swarm-controls {left:12px;right:auto;bottom:24px;}
+  .galaxy-game .galaxy-controls,.galaxy-game:fullscreen .galaxy-controls {
+    top:234px;bottom:auto;left:50%;translate:-50% 0;width:calc(100% - 38px);
+    padding:0;text-align:center;background:none;border:0;backdrop-filter:none;font-size:10px;pointer-events:none;
+  }
+}

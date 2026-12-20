@@ -4,7 +4,7 @@ import { useMemo, useRef, type RefObject } from "react";
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, MathUtils, Plane, Raycaster, Vector2, Vector3, type Group, type Mesh, type Points } from "three";
 import { galaxyPalette, type GalaxyTheme } from "./appearance";
 import SurfaceParticles from "./SurfaceParticles";
-import { clearShots, enemyInterval, enemySpeed, shipDepth, targetDepth, type GalaxyControls, type GalaxyGame } from "./game";
+import { clearShots, enemyInterval, enemySpeed, swarmCosts, shipDepth, targetDepth, type GalaxyControls, type GalaxyGame } from "./game";
 
 const clamp = MathUtils.clamp;
 const goldenAngle = Math.PI * (3 - Math.sqrt(5));
@@ -100,10 +100,10 @@ function Spacecraft({ color, hull, ship }: { color: string; hull: string; ship: 
   </group>;
 }
 
-function Combat({ game, input, theme, onHit, onUnlock, onHullHit, onRetry, revealRef }: {
+function Combat({ game, input, theme, onHit, onUnlock, onHullHit, onRetry, revealRef, onSwarmCharge }: {
   game: GalaxyGame; input: RefObject<GalaxyControls>; theme: GalaxyTheme;
   onHit: (shield: number) => void; onUnlock: (index: number) => void;
-  onHullHit: (hull: number) => void; onRetry: () => void; revealRef: RefObject<HTMLElement | null>;
+  onHullHit: (hull: number) => void; onSwarmCharge: (charge: number) => void; onRetry: () => void; revealRef: RefObject<HTMLElement | null>;
 }) {
   const palette = galaxyPalette[theme];
   const ship = useRef<Group>(null);
@@ -113,6 +113,25 @@ function Combat({ game, input, theme, onHit, onUnlock, onHullHit, onRetry, revea
   const flash = useRef<Group>(null);
   const enemies = useRef<Array<Mesh | null>>([]);
   const charge = useRef<Group>(null);
+  const swarm = useRef<Points>(null);
+  const swarmPositions = useMemo(() => new Float32Array(520 * 3), []);
+  const displayedCharge = useRef(-1);
+  const swarmVector = useMemo(() => new Vector3(), []);
+  function addCharge(amount: number) {
+    game.swarmCharge = clamp(game.swarmCharge + amount, 0, 100);
+  }
+  function damageTarget(amount: number) {
+    game.shield = Math.max(0, game.shield - amount);
+    game.hitFlash = 1;
+    hitTarget.set(game.targetX, game.targetY, targetDepth);
+    addCharge(25);
+    onHit(game.shield);
+    if (game.shield === 0) {
+      game.phase = "project";
+      clearShots(game);
+      onUnlock(game.index);
+    }
+  }
   const reveal = useRef<Points>(null);
   const revealAge = useRef(0);
   const revealPositions = useMemo(() => new Float32Array(840 * 3), []);
@@ -150,8 +169,25 @@ function Combat({ game, input, theme, onHit, onUnlock, onHullHit, onRetry, revea
         game.y = clamp(game.y + dy * dt * 5.7, -1.8, 2.0);
         aim.set(game.x, game.y, targetDepth);
       }
+      game.swarmTime = Math.max(0, game.swarmTime - dt);
+      if (game.swarmTime === 0) game.swarmMode = null;
+      addCharge(dt * 3);
+      const ability = controls.ability;
+      controls.ability = null;
+      if (ability && !game.swarmMode && game.swarmCharge >= swarmCosts[ability]) {
+        addCharge(-swarmCosts[ability]);
+        game.swarmMode = ability;
+        game.swarmTime = ability === "shield" ? 1.7 : .65;
+        if (ability === "lance") {
+          game.lanceX = aim.x;
+          game.lanceY = aim.y;
+          if (Math.hypot(aim.x - game.targetX, aim.y - game.targetY) < 1.25) {
+            damageTarget(2);
+          }
+        }
+      }
       game.cooldown = Math.max(0, game.cooldown - dt);
-      if ((controls.firing || controls.shot || has(" ")) && !game.cooldown) {
+      if (game.phase === "flight" && (controls.firing || controls.shot || has(" ")) && !game.cooldown) {
         const laser = game.lasers.find(shot => !shot.active);
         if (laser) {
           laser.active = true;
@@ -181,16 +217,8 @@ function Combat({ game, input, theme, onHit, onUnlock, onHullHit, onRetry, revea
           const impactY = MathUtils.lerp(previousY, laser.y, impact);
           if (Math.hypot(impactX - game.targetX, impactY - game.targetY) < 1.13 - game.index * .075) {
             laser.active = false;
-            game.shield--;
-            game.hitFlash = 1;
-            hitTarget.set(game.targetX, game.targetY, targetDepth);
-            onHit(game.shield);
-            if (game.shield <= 0) {
-              game.phase = "project";
-              clearShots(game);
-              onUnlock(game.index);
-              break;
-            }
+            damageTarget(1);
+            if (game.phase !== "flight") break;
           }
         }
         if (laser.z < -42) laser.active = false;
@@ -223,7 +251,9 @@ function Combat({ game, input, theme, onHit, onUnlock, onHullHit, onRetry, revea
           if (previousZ < shipDepth && shot.z >= shipDepth) {
             const excess = (shot.z - shipDepth) / speed;
             const distance = Math.hypot(shot.x - shot.vx * excess - game.x, shot.y - shot.vy * excess - game.y);
-            if (distance < .85 && game.invulnerability === 0) {
+            if (game.swarmMode === "shield" && distance < 1.45) {
+              addCharge(8);
+            } else if (distance < .85 && game.invulnerability === 0) {
               game.hull--;
               game.invulnerability = .8;
               onHullHit(game.hull);
@@ -233,10 +263,51 @@ function Combat({ game, input, theme, onHit, onUnlock, onHullHit, onRetry, revea
                 onRetry();
                 break;
               }
+            } else if (distance >= .85) {
+              addCharge(6);
             }
             shot.active = false;
           }
         }
+      }
+    }
+    const currentCharge = Math.floor(game.swarmCharge);
+    if (displayedCharge.current !== currentCharge) {
+      displayedCharge.current = currentCharge;
+      onSwarmCharge(currentCharge);
+    }
+    if (swarm.current) {
+      swarm.current.visible = game.phase === "flight";
+      if (game.phase === "flight") {
+        const count = swarmPositions.length / 3;
+        const active = Math.round(count * (.25 + game.swarmCharge / 100 * .75));
+        const blend = 1 - Math.exp(-dt * 12);
+        for (let i = 0; i < count; i++) {
+          const angle = i * goldenAngle + game.elapsed * 2.4;
+          const latitude = 1 - 2 * i / (count - 1);
+          const radius = Math.sqrt(1 - latitude * latitude);
+          if (game.swarmMode === "shield") {
+            const distance = 1.65;
+            swarmVector.set(game.x + Math.cos(angle) * radius * distance,
+              game.y + latitude * distance, shipDepth + Math.sin(angle) * radius * distance);
+          } else if (game.swarmMode === "lance") {
+            const progress = ((i * .618 + game.elapsed * 2.5) % 1);
+            const width = .33 * Math.sin(progress * Math.PI);
+            swarmVector.set(MathUtils.lerp(game.x, game.lanceX, progress) + Math.cos(angle) * width,
+              MathUtils.lerp(game.y, game.lanceY, progress) + Math.sin(angle) * width,
+              MathUtils.lerp(shipDepth - .8, targetDepth, progress));
+          } else {
+            const orbit = 1.25 + (i % 7) * .06;
+            swarmVector.set(game.x + Math.cos(angle) * orbit, game.y + Math.sin(angle) * orbit * .31,
+              shipDepth + Math.sin(angle) * .72 + (i % 3) * .14);
+          }
+          const offset = i * 3;
+          swarmPositions[offset] = MathUtils.lerp(swarmPositions[offset], swarmVector.x, blend);
+          swarmPositions[offset + 1] = MathUtils.lerp(swarmPositions[offset + 1], swarmVector.y, blend);
+          swarmPositions[offset + 2] = MathUtils.lerp(swarmPositions[offset + 2], swarmVector.z, blend);
+        }
+        swarm.current.geometry.setDrawRange(0, game.swarmMode ? count : active);
+        swarm.current.geometry.attributes.position.needsUpdate = true;
       }
     }
     if (ship.current) {
@@ -323,6 +394,10 @@ function Combat({ game, input, theme, onHit, onUnlock, onHullHit, onRetry, revea
     }
   });
   return <>
+    <points ref={swarm} frustumCulled={false} visible={false}>
+      <bufferGeometry><bufferAttribute attach="attributes-position" args={[swarmPositions, 3]} /></bufferGeometry>
+      <pointsMaterial color={palette.signal} size={.045} opacity={.85} transparent depthWrite={false} toneMapped={false} />
+    </points>
     <Spacecraft ship={ship} color={palette.signal} hull={palette.ground} />
     <group ref={target}>
       <mesh><icosahedronGeometry args={[1.13, 1]} /><meshBasicMaterial color={palette.defender} wireframe transparent opacity={.62} /></mesh>
@@ -354,7 +429,7 @@ function Combat({ game, input, theme, onHit, onUnlock, onHullHit, onRetry, revea
 export default function GalaxyScene(props: {
   game: GalaxyGame; input: RefObject<GalaxyControls>; theme: GalaxyTheme; visible: boolean;
   onHit: (shield: number) => void; onUnlock: (index: number) => void;
-  onHullHit: (hull: number) => void; onRetry: () => void; revealRef: RefObject<HTMLElement | null>;
+  onHullHit: (hull: number) => void; onSwarmCharge: (charge: number) => void; onRetry: () => void; revealRef: RefObject<HTMLElement | null>;
 }) {
   const palette = galaxyPalette[props.theme];
   return <Canvas frameloop={props.visible ? "always" : "never"} dpr={[1, 1.4]} camera={{ position: [0, 2.9, 13.5], fov: 52, near: .1, far: 110 }}

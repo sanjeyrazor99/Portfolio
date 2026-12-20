@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { Maximize, Minimize, RotateCcw, Crosshair } from "lucide-react";
+import { Maximize, Minimize, RotateCcw, Crosshair, Shield, Zap } from "lucide-react";
 import { matchProjects } from "@/data/projects";
 import { PitchCanvasBoundary } from "../PitchBall";
 import GalaxyProjectVisual from "./GalaxyProjectVisual";
 import type { GalaxyTheme } from "./appearance";
 import GalaxyScene from "./GalaxyScene";
-import { advanceGalaxy, createGalaxy, playerShield, retryGalaxy, targetShieldFor, type GalaxyControls, type GalaxyPhase } from "./game";
+import { advanceGalaxy, createGalaxy, initialSwarmCharge, playerShield, retryGalaxy, swarmCosts, targetShieldFor, type GalaxyControls, type GalaxyPhase, type SwarmAbility } from "./game";
 
 export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; onExit: () => void }) {
   const [game] = useState(createGalaxy);
   const [phase, setPhase] = useState<GalaxyPhase>("flight");
   const [shield, setShield] = useState(targetShieldFor(0));
   const [hull, setHull] = useState(playerShield);
+  const [swarmCharge, setSwarmCharge] = useState(initialSwarmCharge);
   const revealRef = useRef<HTMLElement>(null);
   const [unlocked, setUnlocked] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
@@ -19,7 +20,7 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
   const [visible, setVisible] = useState(true);
   const region = useRef<HTMLDivElement>(null);
   const cursor = useRef<HTMLSpanElement>(null);
-  const input = useRef<GalaxyControls>({ keys: new Set(), pointer: null, firing: false, shot: false });
+  const input = useRef<GalaxyControls>({ keys: new Set(), pointer: null, firing: false, shot: false, ability: null });
 
   useEffect(() => {
     const node = region.current;
@@ -31,6 +32,7 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
         input.current.keys.clear();
         input.current.firing = false;
         input.current.shot = false;
+        input.current.ability = null;
       }
     });
     if (node) observer.observe(node);
@@ -46,6 +48,7 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
     input.current.keys.clear();
     input.current.firing = false;
     input.current.shot = false;
+    input.current.ability = null;
   }
 
   function resume() {
@@ -53,6 +56,7 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
     clearInput();
     setShield(game.shield);
     setHull(game.hull);
+    setSwarmCharge(Math.floor(game.swarmCharge));
     setPhase(game.phase);
     requestAnimationFrame(() => region.current?.focus({ preventScroll: true }));
   }
@@ -63,6 +67,7 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
     input.current.pointer = null;
     setShield(game.shield);
     setHull(game.hull);
+    setSwarmCharge(Math.floor(game.swarmCharge));
     setPhase("flight");
     requestAnimationFrame(() => region.current?.focus({ preventScroll: true }));
   }
@@ -74,9 +79,15 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
     input.current.pointer = null;
     setShield(targetShieldFor(0));
     setHull(playerShield);
+    setSwarmCharge(initialSwarmCharge);
     setUnlocked(0);
     setPhase("flight");
     requestAnimationFrame(() => region.current?.focus({ preventScroll: true }));
+  }
+
+  function activateSwarm(ability: SwarmAbility) {
+    region.current?.focus({ preventScroll: true });
+    input.current.ability = ability;
   }
 
   async function toggleFullscreen() {
@@ -109,6 +120,11 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
       if (event.target !== event.currentTarget) return;
       const key = event.key.toLowerCase();
       if (key === "escape") { if (!document.fullscreenElement) onExit(); return; }
+      if (key === "q" || key === "e") {
+        event.preventDefault();
+        if (!event.repeat) input.current.ability = key === "q" ? "shield" : "lance";
+        return;
+      }
       if (!["w","a","s","d","arrowup","arrowleft","arrowdown","arrowright"," "].includes(key)) return;
       event.preventDefault();
       input.current.keys.add(key);
@@ -133,7 +149,7 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
       onLostPointerCapture={() => { input.current.firing = false; }}
       onPointerLeave={() => { if (cursor.current) delete cursor.current.dataset.visible; }}>
       <PitchCanvasBoundary>
-        <GalaxyScene game={game} input={input} theme={theme} visible={visible} revealRef={revealRef} onHit={setShield} onHullHit={setHull} onRetry={() => { clearInput(); setPhase("retry"); }} onUnlock={index => {
+        <GalaxyScene game={game} input={input} theme={theme} visible={visible} revealRef={revealRef} onHit={setShield} onHullHit={setHull} onSwarmCharge={setSwarmCharge} onRetry={() => { clearInput(); setPhase("retry"); }} onUnlock={index => {
           clearInput();
           setUnlocked(index + 1);
           setPhase("project");
@@ -161,7 +177,21 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
       <div className="galaxy-hull" aria-label={`Hull ${hull} of ${playerShield}`}>
         <span>Hull integrity</span><div className="galaxy-shield">{Array.from({length: playerShield}, (_, index) => <i key={index} data-active={index < hull} />)}</div>
       </div>
-      <p className="galaxy-controls"><span className="galaxy-controls-desktop">Aim and hold to fire. Keep moving to dodge enemy shots. WASD or arrows + Space.</span><span className="galaxy-controls-touch">Drag to aim and dodge. Hold the screen or Fire to shoot.</span></p>
+      <div className="galaxy-swarm-controls">
+        <div className="galaxy-swarm-status"><span>Swarm charge</span><strong>{swarmCharge}%</strong></div>
+        <div className="galaxy-swarm-meter" role="progressbar" aria-label="Swarm charge" aria-valuemin={0} aria-valuemax={100} aria-valuenow={swarmCharge}>
+          <i style={{width: `${swarmCharge}%`}} />
+        </div>
+        <div className="galaxy-swarm-actions">
+          <button type="button" disabled={swarmCharge < swarmCosts.shield || !!game.swarmMode} onClick={() => activateSwarm("shield")} title="Protect against incoming fire. Costs 35% charge">
+            <Shield size={14} /> Shield <kbd>Q</kbd>
+          </button>
+          <button type="button" disabled={swarmCharge < swarmCosts.lance || !!game.swarmMode} onClick={() => activateSwarm("lance")} title="Aim at the target and fire a concentrated particle beam. Costs 60% charge">
+            <Zap size={14} /> Lance <kbd>E</kbd>
+          </button>
+        </div>
+      </div>
+      <p className="galaxy-controls"><span className="galaxy-controls-desktop">Aim and hold to fire. Hits and dodges charge your swarm. Q shields, E fires a lance.</span><span className="galaxy-controls-touch">Drag to aim and fire. Hits and dodges charge your swarm.</span></p>
       <button className="galaxy-fire" type="button" onPointerDown={event => {
         event.currentTarget.setPointerCapture(event.pointerId);
         input.current.firing = true;
