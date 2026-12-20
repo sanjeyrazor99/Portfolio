@@ -1963,3 +1963,14 @@
 @media(max-width:760px) {
   .galaxy-signal {top:133px;translate:-50% 0;max-height:calc(100% - 213px);}
 }
+
+.galaxy-visual-figure[data-kind="game"] {--galaxy-visual-peak:#87d3ff;}
+.galaxy-visual-figure[data-kind="ai"] {--galaxy-visual-peak:#cfb6ff;}
+.galaxy-visual-figure[data-kind="analytics"] {--galaxy-visual-peak:#b0e6ff;}
+.galaxy-visual-figure[data-kind="pipeline"] {--galaxy-visual-peak:#8bedc7;}
+.galaxy-visual-figure[data-kind="robot"] {--galaxy-visual-peak:#ffd09a;}
+.galaxy-game[data-match-theme="light"] .galaxy-visual-figure[data-kind="game"] {--galaxy-visual-peak:#246b98;}
+.galaxy-game[data-match-theme="light"] .galaxy-visual-figure[data-kind="ai"] {--galaxy-visual-peak:#6946a5;}
+.galaxy-game[data-match-theme="light"] .galaxy-visual-figure[data-kind="analytics"] {--galaxy-visual-peak:#246782;}
+.galaxy-game[data-match-theme="light"] .galaxy-visual-figure[data-kind="pipeline"] {--galaxy-visual-peak:#237c65;}
+.galaxy-game[data-match-theme="light"] .galaxy-visual-figure[data-kind="robot"] {--galaxy-visual-peak:#9e5f24;}

@@ -3,7 +3,7 @@ import * as THREE from "three";
 import gsap from "gsap";
 import { portfolioBase } from "@/lib/portfolioBase";
 import { experiences, projects } from "@/data/portfolio";
-import { animateProjectParticles } from "./projectParticleMotion";
+import { animateProjectParticles, makeProjectParticleScene, type ProjectParticleScene } from "./projectParticleMotion";
 import { animateContactParticles, animateInterestParticles, makeSoccerParticles } from "./interestParticleMotion";
 import { animateSkillParticles } from "./skillParticleMotion";
 import { loadFavoriteParticleFrame, type FavoriteParticleFrame } from "./favoriteParticleFrame";
@@ -166,12 +166,15 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
     let sphereOpening = 0;
     let playingProjectId = "";
     let projectSeconds = 0;
+    let projectColorWeight = 0;
+    let paintedProject: ProjectParticleScene | undefined;
+    let projectAccent = [.4, .74, 1];
     let tunnel = new Float32Array();
     let restingCameraZ = 7.9;
     let backgroundScale = 1;
     let flight = 0;
     let targets: Partial<Record<Chapter, Float32Array>> = {};
-    const projectTargets = new Map<string, Float32Array>();
+    const projectTargets = new Map<string, ProjectParticleScene>();
     const interestTargets = new Map<string, Float32Array>();
     const artTargets = new Map<ParticleArt, Float32Array>();
     let disposed = false;
@@ -321,7 +324,7 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
       const linkedChapter = location.hash.slice(1) as Chapter;
       const initialShape = targets[linkedChapter];
       if (initialShape && !motion.matches) positions.set(initialShape);
-      for (const project of projects) projectTargets.set(project.id, artTargets.get(project.kind) ?? portrait);
+      for (const project of projects) projectTargets.set(project.id, makeProjectParticleScene(project.kind, count));
       for (const [interest, art] of Object.entries(interestArt)) interestTargets.set(interest, interest === "soccer" ? makeSoccerParticles(count) : artTargets.get(art) ?? portrait);
       tunnel = new Float32Array(positions.length);
       for (let i = 0; i < tunnel.length; i += 3) {
@@ -623,6 +626,39 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
         geometry.attributes.tileSize.needsUpdate = true;
         displayedFavorite = undefined;
       }
+      const projectPaintVisible = activeChapter === "projects" && projectVisible && !!projectShape;
+      if (projectPaintVisible && projectShape && projectKind) {
+        paintedProject = projectShape;
+        projectAccent = {
+          game: [.36, .76, 1], ai: [.69, .57, 1], analytics: [.46, .82, 1],
+          pipeline: [.35, .94, .78], robot: [1, .70, .40],
+        }[projectKind];
+      }
+      const oldProjectColorWeight = projectColorWeight;
+      projectColorWeight += ((projectPaintVisible ? 1 : 0) - projectColorWeight) * (reduced ? 1 : frameBlend(.12));
+      if (paintedProject && (projectColorWeight > .001 || oldProjectColorWeight > .001) && favoriteWeight < .001) {
+        const structure = [.60, .71, .81];
+        const edge = [.86, .93, 1];
+        for (let index = 0; index < paintedProject.tones.length; index++) {
+          const tone = paintedProject.tones[index];
+          const color = tone === 2 ? projectAccent : tone === 1 ? edge : structure;
+          for (let channel = 0; channel < 3; channel++) {
+            const offset = index * 3 + channel;
+            displayColors[offset] = THREE.MathUtils.lerp(baseColors[offset], color[channel], projectColorWeight);
+          }
+          const size = tone === 2 ? 1.05 : tone === 1 ? .90 : .66;
+          displaySizes[index] = THREE.MathUtils.lerp(baseSizes[index], size, projectColorWeight);
+        }
+        geometry.attributes.color.needsUpdate = true;
+        geometry.attributes.tileSize.needsUpdate = true;
+      }
+      if (paintedProject && projectColorWeight < .001 && oldProjectColorWeight >= .001 && favoriteWeight < .001) {
+        displayColors.set(baseColors);
+        displaySizes.set(baseSizes);
+        geometry.attributes.color.needsUpdate = true;
+        geometry.attributes.tileSize.needsUpdate = true;
+        paintedProject = undefined;
+      }
       const aboutTopic = (aboutPanel?.dataset.aboutTopic ?? "about") as ParticleArt;
       const aboutShape = artTargets.get(aboutTopic) ?? targets.about;
       if (!reduced && aboutWeight > .01 && aboutShape) animateSkillParticles(aboutTopic, aboutShape, animatedAbout, elapsed);
@@ -635,7 +671,7 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
       const shapeFor = (name: string) => {
         if (name === "about") return !reduced && aboutWeight > .01 && aboutShape ? animatedAbout : aboutShape ?? portrait;
         if (name === "projects") return !reduced && projectVisible && projectKind && projectShape
-          ? animatedProject : projectShape ?? targets.projects ?? portrait;
+          ? animatedProject : projectShape?.positions ?? targets.projects ?? portrait;
         if (name === "experience") return sphereVisible && careerFormation.length ? careerFormation : sphere.length ? sphere : targets.experience ?? portrait;
         if (name === "skills") return !reduced && skillVisible && skillShape ? animatedSkill : skillShape ?? targets.skills ?? portrait;
         if (name === "personality") return favoriteFrame && interestVisible ? favoriteFrame.positions : !reduced && interestVisible && interestShape ? animatedInterest : interestShape ?? targets.personality ?? portrait;
@@ -650,6 +686,7 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
       const speed = reduced ? 1 : frameBlend(home && entrance.spread > 0 ? .018 + (1 - entrance.spread) * .07 : .10);
       const travel = tunnelProgress * 5.0;
       const tunnelScale = 1 + tunnelProgress * .18;
+      const projectWeight = activeChapter === "projects" && projectVisible && projectShape ? 1 - flight : 0;
       if (positions.length) {
         for (let i = 0; i < positions.length; i += 3) {
           // The tunnel expands around the viewer as its points travel forward in depth.
@@ -666,7 +703,9 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
           const highlight = sphereHighlights[i / 3] ?? 0;
           const framePoint = selected || (i / 3) % 3 !== 1;
           const shellOpacity = THREE.MathUtils.lerp(.44 + highlight * .56, framePoint ? 1 : .22, sphereOpening);
-          pointOpacities[i / 3] = 1 - careerWeight * (1 - shellOpacity);
+          const projectTone = projectShape?.tones[i / 3] ?? 0;
+          const projectOpacity = projectTone === 2 ? 1 : projectTone === 1 ? .88 : .64;
+          pointOpacities[i / 3] = (1 - careerWeight * (1 - shellOpacity)) * THREE.MathUtils.lerp(1, projectOpacity, projectWeight);
         }
         geometry.attributes.position.needsUpdate = true;
         geometry.attributes.pointOpacity.needsUpdate = true;
@@ -688,7 +727,7 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
       points.position.x += ((visualVisible ? projectX : offset) * (1 - flight) - points.position.x) * frameBlend(.10);
       const portraitScale = camera.aspect < .9 ? 1.07 : 1.16;
       const formationScale = visualVisible
-        ? Math.min(visualBounds.width / innerWidth * visibleWidth / 4.35, visualBounds.height / innerHeight * visibleHeight / (activeChapter === "experience" && sphereVisible ? 4.1 : 3.1)) * (activeChapter === "experience" ? 1.04 : activeChapter === "personality" ? .96 : activeChapter === "skills" ? .91 : .81)
+        ? Math.min(visualBounds.width / innerWidth * visibleWidth / 4.35, visualBounds.height / innerHeight * visibleHeight / (activeChapter === "experience" && sphereVisible ? 4.1 : 3.1)) * (activeChapter === "experience" ? 1.04 : activeChapter === "personality" ? .96 : activeChapter === "skills" ? .91 : activeChapter === "projects" ? .95 : .81)
         : backgroundScale;
       const targetScale = THREE.MathUtils.lerp(formationScale, portraitScale, homeWeight);
       const scale = THREE.MathUtils.lerp(points.scale.x, targetScale, frameBlend(.10));
@@ -697,7 +736,7 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
       const contentOpacity = visualVisible ? .84 : ["projects", "experience", "skills", "personality", "contact"].includes(activeChapter) ? .065 : camera.aspect < .9 ? .15 : .26;
       const restingOpacity = THREE.MathUtils.lerp(contentOpacity, 1, Math.max(homeWeight, aboutWeight, favoriteWeight)) * (staticAbout ? 1 - aboutWeight : 1);
       material.opacity += (THREE.MathUtils.lerp(restingOpacity, .66, flight) - material.opacity) * frameBlend(.085);
-      material.size = THREE.MathUtils.lerp(.032, .058, homeWeight) + flight * .016 + scrollEnergy * .006 * (1 - homeWeight) + careerWeight * sphereOpening * .010 + favoriteWeight * .011;
+      material.size = THREE.MathUtils.lerp(.032, .058, homeWeight) + projectWeight * .007 + flight * .016 + scrollEnergy * .006 * (1 - homeWeight) + careerWeight * sphereOpening * .010 + favoriteWeight * .011;
       material.color.set(activeTheme === "light" ? home ? "#506b8a" : "#315575" : "#ffffff");
       if (favoriteWeight > .001) material.color.lerp(photoTint, favoriteWeight);
       const signalVisible = activeChapter === "skills" && skillVisible && skillRoute.length > 1 && !reduced;

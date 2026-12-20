@@ -169,7 +169,10 @@ export default function GalaxyProjectVisual({ kind }: { kind: Kind }) {
       const rotation = kind === "ai" ? 0 : Math.sin(time * .32) * .26 - .17;
       const cos = Math.cos(rotation), sin = Math.sin(rotation);
       const size = Math.min(width / 4.5, height / 2.85);
-      context.fillStyle = getComputedStyle(canvas).color;
+      const style = getComputedStyle(canvas);
+      const baseColor = style.color;
+      const accentColor = style.getPropertyValue("--galaxy-visual-peak").trim() || baseColor;
+      context.fillStyle = baseColor;
       const dot: Dot = (x, y, z, brightness = .6, radius = 1) => {
         const rx = x * cos + z * sin;
         const rz = z * cos - x * sin;
@@ -177,8 +180,9 @@ export default function GalaxyProjectVisual({ kind }: { kind: Kind }) {
         const spread = (1 - intro) * .26;
         const sx = width / 2 + (rx + Math.sin(y * 14) * spread) * size * depth;
         const sy = height / 2 + (-y + rz * .29 + Math.cos(x * 12) * spread) * size * depth;
-        const pixel = Math.max(.75, radius * depth * Math.max(.8, size / 80));
-        context.globalAlpha = brightness * (.2 + .8 * intro) * Math.min(1, depth);
+        const pixel = Math.max(1, radius * depth * Math.max(1, size / 74));
+        context.fillStyle = brightness > .72 ? accentColor : baseColor;
+        context.globalAlpha = Math.min(1, brightness * 1.25) * (.2 + .8 * intro) * Math.min(1, depth);
         context.fillRect(sx, sy, pixel, pixel);
       };
       visuals[kind](dot, time);
@@ -190,7 +194,7 @@ export default function GalaxyProjectVisual({ kind }: { kind: Kind }) {
     observer.observe(canvas);
     return () => { cancelAnimationFrame(frame); observer.disconnect(); };
   }, [kind]);
-  return <figure className="galaxy-visual-figure">
+  return <figure className="galaxy-visual-figure" data-kind={kind}>
     <canvas ref={canvasRef} role="img" aria-label={captions[kind]} />
     <figcaption>{captions[kind]}</figcaption>
   </figure>;
