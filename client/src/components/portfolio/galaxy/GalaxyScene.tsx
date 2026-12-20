@@ -134,6 +134,7 @@ function Combat({ game, input, theme, onHit, onUnlock, onHullHit, onRetry, revea
   }
   const reveal = useRef<Points>(null);
   const revealAge = useRef(0);
+  const revealPhase = useRef(game.phase);
   const revealPositions = useMemo(() => new Float32Array(840 * 3), []);
   const corners = useMemo(() => Array.from({length: 4}, () => new Vector3()), []);
   const revealPlane = useMemo(() => new Plane(new Vector3(0, 0, 1), 1), []);
@@ -152,6 +153,15 @@ function Combat({ game, input, theme, onHit, onUnlock, onHullHit, onRetry, revea
       const position = targetPosition(game.index, game.targetAge);
       game.targetX = position.x;
       game.targetY = position.y;
+      if (game.signalDamage > 0) {
+        const amount = game.signalDamage;
+        game.signalDamage = 0;
+        game.swarmMode = "lance";
+        game.swarmTime = .8;
+        game.lanceX = game.targetX;
+        game.lanceY = game.targetY;
+        damageTarget(amount);
+      }
       const controls = input.current;
       const shipLimit = Math.min(5.2, size.width / Math.max(1, size.height) * 3.7);
       const has = (...keys: string[]) => Number(keys.some(key => controls.keys.has(key)));
@@ -277,7 +287,7 @@ function Combat({ game, input, theme, onHit, onUnlock, onHullHit, onRetry, revea
       onSwarmCharge(currentCharge);
     }
     if (swarm.current) {
-      swarm.current.visible = game.phase === "flight";
+      swarm.current.visible = game.phase === "flight" || game.phase === "signal";
       if (game.phase === "flight") {
         const count = swarmPositions.length / 3;
         const active = Math.round(count * (.25 + game.swarmCharge / 100 * .75));
@@ -313,12 +323,12 @@ function Combat({ game, input, theme, onHit, onUnlock, onHullHit, onRetry, revea
     if (ship.current) {
       const previousX = ship.current.position.x;
       ship.current.position.set(game.x, game.y, shipDepth);
-      ship.current.visible = game.phase === "flight" && (game.invulnerability === 0 || Math.floor(game.elapsed * 15) % 2 === 0);
+      ship.current.visible = (game.phase === "flight" || game.phase === "signal") && (game.invulnerability === 0 || Math.floor(game.elapsed * 15) % 2 === 0);
       ship.current.rotation.z = MathUtils.lerp(ship.current.rotation.z, -(game.x - previousX) * 2, .13);
       ship.current.rotation.x = -.08 + Math.sin(game.elapsed * 2) * .025;
     }
     if (target.current) {
-      target.current.visible = game.phase === "flight";
+      target.current.visible = game.phase === "flight" || game.phase === "signal";
       target.current.position.set(game.targetX, game.targetY, targetDepth);
       target.current.rotation.y += dt * .47;
       target.current.rotation.x = Math.sin(game.elapsed * .7) * .25;
@@ -356,8 +366,13 @@ function Combat({ game, input, theme, onHit, onUnlock, onHullHit, onRetry, revea
     camera.updateMatrixWorld();
 
     if (reveal.current) {
-      reveal.current.visible = game.phase === "project";
-      if (game.phase !== "project") {
+      const showFrame = game.phase === "project" || game.phase === "signal";
+      if (revealPhase.current !== game.phase) {
+        revealAge.current = 0;
+        revealPhase.current = game.phase;
+      }
+      reveal.current.visible = showFrame;
+      if (!showFrame) {
         revealAge.current = 0;
       } else {
         revealAge.current += dt;

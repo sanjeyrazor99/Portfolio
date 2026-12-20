@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { Maximize, Minimize, RotateCcw, Crosshair, Shield, Zap } from "lucide-react";
+import { Maximize, Minimize, RotateCcw, Crosshair, Shield, Zap, Radio } from "lucide-react";
 import { matchProjects } from "@/data/projects";
 import { PitchCanvasBoundary } from "../PitchBall";
 import GalaxyProjectVisual from "./GalaxyProjectVisual";
+import SignalChallenge from "./SignalChallenge";
+import { signalRewards, type SignalTier } from "./decoder";
 import type { GalaxyTheme } from "./appearance";
 import GalaxyScene from "./GalaxyScene";
 import { advanceGalaxy, createGalaxy, initialSwarmCharge, playerShield, retryGalaxy, swarmCosts, targetShieldFor, type GalaxyControls, type GalaxyPhase, type SwarmAbility } from "./game";
@@ -13,6 +15,7 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
   const [shield, setShield] = useState(targetShieldFor(0));
   const [hull, setHull] = useState(playerShield);
   const [swarmCharge, setSwarmCharge] = useState(initialSwarmCharge);
+  const [signalResult, setSignalResult] = useState("");
   const revealRef = useRef<HTMLElement>(null);
   const [unlocked, setUnlocked] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
@@ -51,8 +54,34 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
     input.current.ability = null;
   }
 
+  function openSignal() {
+    if (game.signalUsed || game.phase !== "flight") return;
+    clearInput();
+    game.signalUsed = true;
+    game.phase = "signal";
+    setSignalResult("");
+    setPhase("signal");
+  }
+
+  function closeSignal(tier?: SignalTier, answer?: string) {
+    if (game.phase !== "signal") return;
+    clearInput();
+    if (tier) {
+      const reward = signalRewards[tier];
+      game.signalDamage = reward.damage;
+      game.swarmCharge = Math.min(100, game.swarmCharge + reward.charge);
+      setSignalResult(`${tier} · ${answer} · ${reward.damage} shield damage`);
+    } else {
+      setSignalResult("Signal closed");
+    }
+    game.phase = "flight";
+    setPhase("flight");
+    requestAnimationFrame(() => region.current?.focus({ preventScroll: true }));
+  }
+
   function resume() {
     advanceGalaxy(game);
+    setSignalResult("");
     clearInput();
     setShield(game.shield);
     setHull(game.hull);
@@ -63,6 +92,7 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
 
   function retry() {
     retryGalaxy(game);
+    setSignalResult("");
     clearInput();
     input.current.pointer = null;
     setShield(game.shield);
@@ -75,6 +105,7 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
   function restart() {
     const fresh = createGalaxy();
     Object.assign(game, fresh);
+    setSignalResult("");
     clearInput();
     input.current.pointer = null;
     setShield(targetShieldFor(0));
@@ -120,6 +151,7 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
       if (event.target !== event.currentTarget) return;
       const key = event.key.toLowerCase();
       if (key === "escape") { if (!document.fullscreenElement) onExit(); return; }
+      if (key === "t") { event.preventDefault(); openSignal(); return; }
       if (key === "q" || key === "e") {
         event.preventDefault();
         if (!event.repeat) input.current.ability = key === "q" ? "shield" : "lance";
@@ -149,7 +181,10 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
       onLostPointerCapture={() => { input.current.firing = false; }}
       onPointerLeave={() => { if (cursor.current) delete cursor.current.dataset.visible; }}>
       <PitchCanvasBoundary>
-        <GalaxyScene game={game} input={input} theme={theme} visible={visible} revealRef={revealRef} onHit={setShield} onHullHit={setHull} onSwarmCharge={setSwarmCharge} onRetry={() => { clearInput(); setPhase("retry"); }} onUnlock={index => {
+        <GalaxyScene game={game} input={input} theme={theme} visible={visible} revealRef={revealRef} onHit={remaining => {
+          setShield(remaining);
+          if (remaining > 0 && !game.signalUsed) openSignal();
+        }} onHullHit={setHull} onSwarmCharge={setSwarmCharge} onRetry={() => { clearInput(); setPhase("retry"); }} onUnlock={index => {
           clearInput();
           setUnlocked(index + 1);
           setPhase("project");
@@ -174,6 +209,10 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
       <div className="galaxy-target" aria-live="polite"><span>Target {game.index + 1}</span><strong>{matchProjects[game.index].title}</strong>
         <div className="galaxy-shield" aria-label={`Shield ${shield} of ${targetShieldFor(game.index)}`}>{Array.from({length: targetShieldFor(game.index)}, (_, index) => <i key={index} data-active={index < shield} />)}</div>
       </div>
+      {!game.signalUsed && <button className="galaxy-signal-trigger" type="button" onClick={openSignal}>
+        <Radio size={14} /> Decode signal <kbd>T</kbd>
+      </button>}
+      {signalResult && <p className="galaxy-signal-result" role="status">{signalResult}</p>}
       <div className="galaxy-hull" aria-label={`Hull ${hull} of ${playerShield}`}>
         <span>Hull integrity</span><div className="galaxy-shield">{Array.from({length: playerShield}, (_, index) => <i key={index} data-active={index < hull} />)}</div>
       </div>
@@ -191,7 +230,7 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
           </button>
         </div>
       </div>
-      <p className="galaxy-controls"><span className="galaxy-controls-desktop">Aim and hold to fire. Hits and dodges charge your swarm. Q shields, E fires a lance.</span><span className="galaxy-controls-touch">Drag to aim and fire. Hits and dodges charge your swarm.</span></p>
+      <p className="galaxy-controls"><span className="galaxy-controls-desktop">Aim and fire. Type answers to incoming signals for extra damage. Q shields, E fires a lance.</span><span className="galaxy-controls-touch">Drag to aim and fire. Decode signals by typing an answer.</span></p>
       <button className="galaxy-fire" type="button" onPointerDown={event => {
         event.currentTarget.setPointerCapture(event.pointerId);
         input.current.firing = true;
@@ -201,7 +240,8 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
         <Crosshair size={18} /> Fire
       </button>
     </>}
-    {phase === "project" && <ProjectReveal index={unlocked - 1} revealRef={revealRef} onContinue={resume} />}
+    {phase === "signal" && <SignalChallenge index={game.index} revealRef={revealRef} onSuccess={closeSignal} onSkip={() => closeSignal()} />}
+    {phase === "project" && <ProjectReveal index={unlocked - 1} signalResult={signalResult} revealRef={revealRef} onContinue={resume} />}
     {phase === "retry" && <div className="galaxy-complete galaxy-retry" role="status">
       <h3>Hull breached</h3><p>Keep moving when the enemy charges. Your unlocked projects are saved.</p>
       <button type="button" onClick={retry} autoFocus><RotateCcw size={16} /> Retry target</button>
@@ -213,8 +253,8 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
   </div>;
 }
 
-function ProjectReveal({ index, revealRef, onContinue }: {
-  index: number; revealRef: React.RefObject<HTMLElement | null>; onContinue: () => void;
+function ProjectReveal({ index, revealRef, onContinue, signalResult }: {
+  index: number; revealRef: React.RefObject<HTMLElement | null>; onContinue: () => void; signalResult: string;
 }) {
   const project = matchProjects[index];
   const heading = useRef<HTMLHeadingElement>(null);
@@ -227,6 +267,7 @@ function ProjectReveal({ index, revealRef, onContinue }: {
       <div className="galaxy-reveal-visual"><GalaxyProjectVisual kind={project.kind} /></div>
       <div className="galaxy-reveal-details">
         <p className="galaxy-reveal-status">Project unlocked · {project.role}</p>
+        {signalResult && signalResult !== "Signal closed" && <p className="galaxy-reveal-signal-score">{signalResult}</p>}
         <h2 ref={heading} tabIndex={-1} id="galaxy-project-title">{project.title}</h2>
         <p className="galaxy-reveal-subtitle">{project.subtitle}</p>
         <p className="galaxy-reveal-description">{project.description}</p>

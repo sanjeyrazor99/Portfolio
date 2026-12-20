@@ -1,6 +1,6 @@
 import { matchProjects } from "@/data/projects";
 
-export type GalaxyPhase = "flight" | "project" | "retry" | "complete";
+export type GalaxyPhase = "flight" | "signal" | "project" | "retry" | "complete";
 export type GalaxyControls = {
   keys: Set<string>;
   pointer: [number, number] | null;
@@ -29,6 +29,7 @@ export function createGalaxy() {
     targetX: 0, targetY: 0, index: 0, shield: targetShieldFor(0), hull: playerShield,
     enemyCooldown: 2.3, invulnerability: 0,
     swarmCharge: initialSwarmCharge, swarmMode: null as SwarmAbility | null, swarmTime: 0, lanceX: 0, lanceY: 0,
+    signalUsed: false, signalDamage: 0,
     phase: "flight" as GalaxyPhase,
     lasers: createShots(24), enemies: createShots(12),
   };
@@ -53,6 +54,8 @@ export function retryGalaxy(game: GalaxyGame) {
   game.swarmCharge = initialSwarmCharge;
   game.swarmMode = null;
   game.swarmTime = 0;
+  game.signalUsed = false;
+  game.signalDamage = 0;
   clearShots(game);
   game.phase = "flight";
 }
