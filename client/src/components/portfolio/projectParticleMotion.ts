@@ -135,42 +135,88 @@ function aiScene(s: Sculpture) {
   for (let i = 0; i < 120; i++) s.dot(.2 + i / 119 * 1.65, .84, -.08, 0);
 }
 
-function hockeyScene(s: Sculpture) {
-  const floor = -.72;
-  // Rounded rink, center ice, face-off circles, net and live puck trails.
-  for (let i = 0; i < 600; i++) {
-    const angle = i / 600 * TAU;
-    const x = Math.sign(Math.cos(angle)) * (1.12 + Math.abs(Math.cos(angle)) * .69);
-    const z = Math.sin(angle) * .91;
-    s.dot(x, floor, z, 1);
-    s.dot(x, floor + .15, z, 0);
+const hockeyFloor = -.65;
+const hockeyGoal: Vector = [1.43, hockeyFloor + .08, 0];
+const hockeyShots: ReadonlyArray<readonly [number, number]> = [
+  [-1.27, -.62], [-.74, .63], [.02, -.51], [.58, .26],
+];
+
+function rinkOutline(s: Sculpture, height: number, tone: Tone) {
+  const radius = .27;
+  const xEdge = 1.53;
+  const zEdge = .70;
+  for (const side of [-1, 1]) {
+    s.line([-xEdge, height, side * (zEdge + radius)], [xEdge, height, side * (zEdge + radius)], tone, 0, 85);
+    s.line([side * (xEdge + radius), height, -zEdge], [side * (xEdge + radius), height, zEdge], tone, 0, 85);
   }
-  for (const z of [-.91, .91]) {
-    s.line([-1.12, floor, z], [1.12, floor, z], 1, 0, 95);
-    s.line([-1.12, floor + .15, z], [1.12, floor + .15, z], 0);
-  }
-  for (let shot = 0; shot < 3; shot++) {
-    for (let i = 0; i < 100; i++) {
-      const t = i / 99;
-      s.dot(mix(-1.20 + shot * .28, 1.42, t), floor + .03, mix(-.73 + shot * .58, 0, t), 0);
+  for (const xSign of [-1, 1]) for (const zSign of [-1, 1]) {
+    for (let i = 0; i < 48; i++) {
+      const angle = i / 47 * Math.PI / 2;
+      s.dot(xSign * (xEdge + Math.cos(angle) * radius), height, zSign * (zEdge + Math.sin(angle) * radius), tone);
     }
   }
-  for (const x of [-.78, 0, .78]) s.line([x, floor, -.90], [x, floor, .90], x === 0 ? 2 : 1);
-  s.ring(0, floor, 0, .30, .30, 1, 0, 125);
-  for (const x of [-.92, .92]) for (const z of [-.48, .48]) s.ring(x, floor, z, .24, .24, 1, 0, 100);
-  for (let i = 0; i < 450; i++) {
-    const x = -1.5 + fract(i * .618) * 2.8;
-    const z = (fract(i * .413) - .5) * 1.54;
-    s.dot(x, floor + .015, z, 0);
+}
+
+function hockeyScene(s: Sculpture) {
+  const floor = hockeyFloor;
+  // Broadcast-style rink markings with a shallow board wall and a real goal cage.
+  rinkOutline(s, floor, 1);
+  rinkOutline(s, floor + .13, 0);
+  for (const x of [-.68, 0, .68]) s.line([x, floor, -.96], [x, floor, .96], x === 0 ? 2 : 1, 0, 70);
+  for (const x of [-1.42, 1.42]) s.line([x, floor, -.83], [x, floor, .83], 0);
+  s.ring(0, floor, 0, .27, .27, 1, 0, 150);
+  for (const x of [-1.03, 1.03]) for (const z of [-.53, .53]) {
+    s.ring(x, floor, z, .22, .22, 1, 0, 100);
+    s.dot(x, floor + .01, z, 2);
   }
-  for (const z of [-.39, .39]) s.line([1.43, floor, z], [1.43, floor + .70, z], 2, 0, 95);
-  s.line([1.43, floor + .7, -.39], [1.43, floor + .7, .39], 2, 0, 95);
-  for (let row = 0; row <= 9; row++) s.line([1.64, floor + row * .078, -.39], [1.64, floor + row * .078, .39], 0);
-  for (let col = 0; col <= 10; col++) s.line([1.64, floor, -.39 + col * .078], [1.64, floor + .7, -.39 + col * .078], 0);
-  s.person(1.19, floor + .12, 0, 1, 1);
-  for (let i = 0; i < 140; i++) s.dot(-1.22, floor + .1, -.45, 2, 2);
-  for (let i = 0; i < 450; i++) s.dot(-1.22, floor + .03, -.45, 2, 3);
-  for (let i = 0; i < 170; i++) s.dot(1.43, floor + .35, 0, 2, 4);
+  for (let i = 0; i <= 100; i++) {
+    const angle = -Math.PI / 2 + i / 100 * Math.PI;
+    s.dot(1.43 - Math.cos(angle) * .35, floor, Math.sin(angle) * .38, 2);
+  }
+
+  // Shot locations and converging trajectories convey the probability model.
+  hockeyShots.forEach(([x, z], index) => {
+    const confidence = index / (hockeyShots.length - 1);
+    for (let ring = 1; ring <= 3; ring++) {
+      const radius = ring * (.037 + confidence * .015);
+      s.ring(x, floor + .018, z, radius, radius, ring === 1 ? 2 : 0, 0, 50);
+    }
+    for (let i = 0; i < 70; i++) {
+      const t = i / 69;
+      s.dot(mix(x, hockeyGoal[0], t), floor + .025, mix(z, 0, t), 0);
+    }
+  });
+
+  const front = 1.43;
+  const back = 1.71;
+  const goalWidth = .32;
+  const goalHeight = .54;
+  for (const z of [-goalWidth, goalWidth]) {
+    s.line([front, floor, z], [front, floor + goalHeight, z], 2, 0, 100);
+    s.line([front, floor + goalHeight, z], [back, floor + goalHeight * .83, z], 1);
+    s.line([front, floor, z], [back, floor, z], 1);
+    s.line([back, floor, z], [back, floor + goalHeight * .83, z], 1);
+    for (let row = 0; row <= 4; row++) {
+      const y = floor + row / 4 * goalHeight;
+      s.line([front, y, z], [back, floor + (y - floor) * .83, z], 0, 0, 35);
+    }
+  }
+  s.line([front, floor + goalHeight, -goalWidth], [front, floor + goalHeight, goalWidth], 2, 0, 110);
+  s.line([back, floor + goalHeight * .83, -goalWidth], [back, floor + goalHeight * .83, goalWidth], 1);
+  for (let row = 0; row <= 5; row++) s.line([back, floor + row / 5 * goalHeight * .83, -goalWidth], [back, floor + row / 5 * goalHeight * .83, goalWidth], 0, 0, 45);
+  for (let col = 0; col <= 7; col++) {
+    const z = mix(-goalWidth, goalWidth, col / 7);
+    s.line([back, floor, z], [back, floor + goalHeight * .83, z], 0, 0, 45);
+    s.line([front, floor + goalHeight, z], [back, floor + goalHeight * .83, z], 0, 0, 45);
+  }
+
+  // A goalie marker slides across the crease. It is small enough to keep the net legible.
+  s.sphere(1.21, floor + .38, 0, .092, 1, 1, 98);
+  s.box(1.21, floor + .20, 0, .145, .22, .26, 1, 1);
+  for (const side of [-1, 1]) s.box(1.19, floor + .11, side * .18, .13, .20, .14, 1, 1);
+  for (let i = 0; i < 130; i++) s.dot(-1.27, floor + .08, -.62, 2, 2);
+  for (let i = 0; i < 230; i++) s.dot(-1.27, floor + .034, -.62, 2, 3);
+  for (let i = 0; i < 88; i++) s.dot(front, floor + .08, 0, 2, 4);
 }
 
 function pipelineScene(s: Sculpture) {
@@ -245,14 +291,17 @@ export function makeProjectParticleScene(kind: Kind, count: number): ProjectPart
 }
 
 export function animateProjectParticles(kind: Kind, scene: ProjectParticleScene, target: Float32Array, time: number) {
-  const cameraTilt = kind === "analytics" || kind === "robot" ? .58 : kind === "game" ? .38 : .10;
+  const cameraTilt = kind === "analytics" ? .78 : kind === "robot" ? .58 : kind === "game" ? .38 : .10;
   const yaw = (kind === "ai" ? -.13 : -.21) + Math.sin(time * .53) * .12;
   const sinYaw = Math.sin(yaw), cosYaw = Math.cos(yaw);
   const sinTilt = Math.sin(cameraTilt), cosTilt = Math.cos(cameraTilt);
   const scan = Math.sin(time * 1.65);
   const robot = .22 + .22 * Math.sin(time * 1.05);
-  const tracker = Math.sin(time * 1.6) * .23;
-  const puckProgress = fract(time / 3.2);
+  const tracker = Math.sin(time * 1.6) * .13;
+  const shotIndex = Math.floor(time / 2.7) % hockeyShots.length;
+  const [shotX, shotZ] = hockeyShots[shotIndex];
+  const shotCycle = fract(time / 2.7);
+  const puckProgress = Math.min(1, shotCycle / .80);
 
   for (let i = 0; i < scene.groups.length; i++) {
     const offset = i * 3;
@@ -289,15 +338,15 @@ export function animateProjectParticles(kind: Kind, scene: ProjectParticleScene,
     } else if (kind === "analytics") {
       if (group === 1) z += tracker;
       if (group === 2 || group === 3) {
-        const t = Math.max(0, puckProgress - (group === 3 ? phase * .20 : 0));
-        const width = group === 2 ? .055 : .020;
-        x = mix(-1.22, 1.43, t) + Math.cos(i * GOLDEN) * width;
-        y = -.65 + Math.sin(t * Math.PI) * .50 + Math.sin(i * GOLDEN) * width;
-        z = mix(-.56, .12, t) + (phase - .5) * width;
+        const t = Math.max(0, puckProgress - (group === 3 ? phase * .24 : 0));
+        const radius = group === 2 ? .049 : .012 + phase * .012;
+        x = mix(shotX, hockeyGoal[0], t) + Math.cos(i * GOLDEN) * radius;
+        y = hockeyFloor + .045 + Math.sin(t * Math.PI) * .14 + (group === 2 ? (phase - .5) * .022 : 0);
+        z = mix(shotZ, hockeyGoal[2], t) + Math.sin(i * GOLDEN) * radius;
       }
       if (group === 4) {
-        const impact = Math.max(0, (puckProgress - .78) / .22);
-        const radius = .07 + impact * .40;
+        const impact = Math.max(0, (shotCycle - .8) / .2);
+        const radius = .015 + Math.sin(impact * Math.PI) * .24;
         y += Math.sin(i * GOLDEN) * radius;
         z += Math.cos(i * GOLDEN) * radius;
       }

@@ -68,31 +68,64 @@ function imageAnalysis(dot: Dot, time: number) {
 }
 
 function hockey(dot: Dot, time: number) {
-  // A miniature rink, with successive shots arcing toward a particle net.
-  for (let i = 0; i < 410; i++) {
-    const t = i / 410 * TAU;
-    const x = Math.sign(Math.cos(t)) * (1 + .75 * Math.abs(Math.cos(t)));
-    dot(x, -.66, Math.sin(t) * .91, .38);
-  }
-  for (let i = 0; i < 110; i++) {
-    const t = i / 109;
-    dot(0, -.66, - .9 + t * 1.8, .24);
-    dot(1.32, -.66 + t * .75, -.42, .68);
-    dot(1.32, -.66 + t * .75, .42, .68);
-    dot(1.32, .09, -.42 + t * .84, .85);
-  }
-  for (let shot = 0; shot < 8; shot++) {
-    const startX = -1.55 + (shot % 3) * .44;
-    const startZ = Math.sin(shot * 2.5) * .79;
-    const phase = fraction(time * .58 + shot / 8);
-    for (let i = 0; i < 30; i++) {
-      const p = i / 29;
-      const intensity = Math.abs(p - phase) < .08 ? 1 : .16 + p * .18;
-      dot(startX + (1.32 - startX) * p, -.61 + Math.sin(p * Math.PI) * (.23 + shot * .055), startZ * (1 - p), intensity, intensity > .8 ? 1.7 : .8);
+  const floor = -.59;
+  const halfWidth = 1.72;
+  const halfDepth = .89;
+  const corner = .27;
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 106; i++) {
+      const t = i / 105;
+      dot((t * 2 - 1) * (halfWidth - corner), floor, side * halfDepth, .68);
+      dot(side * halfWidth, floor, (t * 2 - 1) * (halfDepth - corner), .68);
     }
   }
-  for (let row = 0; row < 8; row++) for (let col = 0; col < 10; col++) {
-    dot(1.39, -.65 + row * .105, -.42 + col * .093, .33);
+  for (const xSign of [-1, 1]) for (const zSign of [-1, 1]) {
+    for (let i = 0; i < 24; i++) {
+      const angle = i / 23 * Math.PI / 2;
+      dot(xSign * (halfWidth - corner + Math.cos(angle) * corner), floor, zSign * (halfDepth - corner + Math.sin(angle) * corner), .68);
+    }
+  }
+  for (const x of [-.67, 0, .67]) for (let i = 0; i < 58; i++) {
+    dot(x, floor, -.88 + i / 57 * 1.76, x === 0 ? .9 : .42);
+  }
+  for (const x of [-1, 1]) for (const z of [-.47, .47]) for (let i = 0; i < 48; i++) {
+    const angle = i / 48 * TAU;
+    dot(x + Math.cos(angle) * .19, floor, z + Math.sin(angle) * .19, .45);
+  }
+  for (let i = 0; i < 64; i++) {
+    const angle = i / 64 * TAU;
+    dot(Math.cos(angle) * .24, floor, Math.sin(angle) * .24, .65);
+  }
+  const goalX = 1.35;
+  for (let i = 0; i < 48; i++) {
+    const t = i / 47;
+    dot(goalX, floor + t * .48, -.31, .94);
+    dot(goalX, floor + t * .48, .31, .94);
+    dot(goalX, floor + .48, -.31 + t * .62, .94);
+  }
+  for (let row = 0; row < 7; row++) for (let col = 0; col < 8; col++) {
+    dot(1.59, floor + row * .067, -.31 + col * .088, .42);
+  }
+  const shots = [[-1.2, -.61], [-.73, .63], [.03, -.51], [.62, .28]];
+  const selected = Math.floor(time / 2.5) % shots.length;
+  const progress = Math.min(1, fraction(time / 2.5) * 1.25);
+  shots.forEach(([x, z], index) => {
+    for (let i = 0; i < 49; i++) {
+      const p = i / 48;
+      dot(x + (goalX - x) * p, floor + .02, z * (1 - p), selected === index && p <= progress ? .9 : .22, selected === index ? 1.25 : .8);
+    }
+    for (let i = 0; i < 42; i++) {
+      const angle = i / 42 * TAU;
+      dot(x + Math.cos(angle) * .10, floor + .025, z + Math.sin(angle) * .10, selected === index ? .95 : .45);
+    }
+  });
+  const [sx, sz] = shots[selected];
+  for (let i = 0; i < 70; i++) {
+    const angle = i * GOLDEN;
+    const radius = Math.sqrt(i / 69) * .055;
+    dot(sx + (goalX - sx) * progress + Math.cos(angle) * radius,
+      floor + .035 + Math.sin(progress * Math.PI) * .12,
+      sz * (1 - progress) + Math.sin(angle) * radius, 1, 1.2);
   }
 }
 
@@ -179,7 +212,7 @@ export default function GalaxyProjectVisual({ kind }: { kind: Kind }) {
         const depth = 5 / (5 - rz);
         const spread = (1 - intro) * .26;
         const sx = width / 2 + (rx + Math.sin(y * 14) * spread) * size * depth;
-        const sy = height / 2 + (-y + rz * .29 + Math.cos(x * 12) * spread) * size * depth;
+        const sy = height / 2 + (-y + rz * (kind === "analytics" ? .62 : .29) + Math.cos(x * 12) * spread) * size * depth;
         const pixel = Math.max(1, radius * depth * Math.max(1, size / 74));
         context.fillStyle = brightness > .72 ? accentColor : baseColor;
         context.globalAlpha = Math.min(1, brightness * 1.25) * (.2 + .8 * intro) * Math.min(1, depth);

@@ -46,12 +46,12 @@
 .professional-cover {position:relative;isolation:isolate;}
 .studio.professional-mode {position:relative;isolation:isolate;}
 .studio.professional-mode[data-comic-theme="dark"] .professional-scene {background:#000;}
-.studio.professional-mode:not([data-particle-chapter="home"]) .professional-particle-field img {opacity:0;}
 .professional-scene {position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:transparent;}
 .professional-particle-field {position:absolute;inset:0;}
 .professional-particle-field canvas,.professional-particle-field img {position:absolute;inset:0;width:100%;height:100%;}
-.professional-particle-field img {object-fit:contain;opacity:.73;filter:saturate(.35);}
-.professional-particle-field:has(canvas[data-ready]) img {opacity:0;}
+/* The portrait image is a fallback only after a genuine rendering failure. */
+.professional-particle-field img {display:none;object-fit:contain;opacity:.73;filter:saturate(.35);}
+.studio.professional-mode[data-particle-chapter="home"] .professional-particle-field:has(canvas[data-unavailable]:not([data-ready])) img {display:block;}
 .studio.professional-mode[data-comic-theme] .professional-hero {
   height:100svh;min-height:0;width:100%;padding:0;display:flex;flex-direction:column;justify-content:space-between;position:relative;isolation:auto;background:transparent;color:#eef2f6;overflow:hidden;
 }

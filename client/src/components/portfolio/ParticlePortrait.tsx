@@ -212,7 +212,7 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
       sample.width = innerWidth < 760 ? 176 : 192;
       sample.height = Math.round(sample.width * picture.height / picture.width);
       const context = sample.getContext("2d");
-      if (!context) return;
+      if (!context) { element.dataset.unavailable = "true"; return; }
       context.drawImage(picture, 0, 0, sample.width, sample.height);
       const pixels = context.getImageData(0, 0, sample.width, sample.height).data;
       // Use the same original color photograph and alignment as the existing SVG.
@@ -343,7 +343,11 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
       geometry.setAttribute("tileSize", new THREE.BufferAttribute(displaySizes, 1).setUsage(THREE.DynamicDrawUsage));
       pointOpacities = new Float32Array(count).fill(1);
       geometry.setAttribute("pointOpacity", new THREE.BufferAttribute(pointOpacities, 1).setUsage(THREE.DynamicDrawUsage));
-      if (positions.length) element.dataset.ready = "true";
+      if (positions.length) {
+        delete element.dataset.unavailable;
+      } else {
+        element.dataset.unavailable = "true";
+      }
       if (motion.matches) entrance.spread = 0;
       else entranceTween = gsap.to(entrance, { spread: 0, duration: 1.65, ease: "power3.inOut" });
     };
@@ -793,6 +797,7 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
         });
       }
       renderer.render(scene, camera);
+      if (positions.length && !element.hasAttribute("data-ready") && !renderer.getContext().isContextLost()) element.dataset.ready = "true";
       frame = requestAnimationFrame(render);
     };
     render();
@@ -823,7 +828,7 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
       </svg>
       <div className="professional-ambient-glow" />
     </div>
-    <img src={portfolioBase + "sanjey-portrait-color.svg"} alt="" />
+    <img hidden src={portfolioBase + "sanjey-portrait-color.svg"} alt="" />
     <canvas ref={canvas} />
   </div>;
 }
