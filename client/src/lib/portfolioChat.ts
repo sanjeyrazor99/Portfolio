@@ -3,7 +3,9 @@ import {
   experiences,
   projects,
   skillGroups,
-} from "@/data/portfolio";
+  certifications,
+} from "../data/portfolio";
+import { aboutBio, favoriteAnime, favoriteMovies, favoritePlayers, favoriteTvShows } from "../data/content";
 
 export const topics = [
   {
@@ -25,6 +27,16 @@ export const topics = [
     id: "experience",
     title: "Experience",
     question: "Where has Sanjey worked?",
+  },
+  {
+    id: "skills",
+    title: "Technical skills",
+    question: "What programming languages and technical skills does Sanjey have?",
+  },
+  {
+    id: "interests",
+    title: "Beyond work",
+    question: "What are Sanjey’s interests and favorites outside of work?",
   },
   {
     id: "about",
@@ -77,7 +89,7 @@ export const portfolioSources: PortfolioSource[] = [
     text: [role.dates, role.type, role.location, ...role.bullets]
       .filter(Boolean)
       .join(". "),
-    href: "#experience",
+    href: "#experience-role-" + (index + 1),
     topic: "experience" as Topic,
   })),
   {
@@ -88,7 +100,7 @@ export const portfolioSources: PortfolioSource[] = [
       chatProfile.availability,
       chatProfile.location,
       chatProfile.coursework,
-    ].join(" "),
+    ].join(" ") + " " + aboutBio[0],
     href: "#about",
     topic: "about",
   },
@@ -103,7 +115,7 @@ export const portfolioSources: PortfolioSource[] = [
     id: "creative",
     title: "Creative & business background",
     text: chatProfile.creative,
-    href: "#creative",
+    href: "#skills",
     topic: "about",
   },
   ...skillGroups.map(group => ({
@@ -111,8 +123,43 @@ export const portfolioSources: PortfolioSource[] = [
     title: group.title,
     text: group.skills.join(", "),
     href: "#skills",
-    topic: (group.id === "garou" ? "ai" : "data") as Topic,
+    topic: (group.id === "garou" ? "ai" : "skills") as Topic,
   })),
+  {
+    id: "certifications",
+    title: "Certifications and training",
+    text: certifications.join(". "),
+    href: "#skills",
+    topic: "skills",
+  },
+  {
+    id: "favorite-soccer",
+    title: "Favorite soccer players",
+    text: favoritePlayers.map((player, index) => `${index + 1}. ${player.title}${"note" in player ? " (" + player.note + ")" : ""}. ${player.moment}`).join(" "),
+    href: "#personality",
+    topic: "interests",
+  },
+  {
+    id: "favorite-movies",
+    title: "Favorite movies",
+    text: favoriteMovies.map((movie, index) => `${index + 1}. ${movie.title}`).join(". "),
+    href: "#personality",
+    topic: "interests",
+  },
+  {
+    id: "favorite-tv",
+    title: "Favorite TV shows",
+    text: favoriteTvShows.map((show, index) => `${index + 1}. ${show.title}`).join(". "),
+    href: "#personality",
+    topic: "interests",
+  },
+  {
+    id: "favorite-anime",
+    title: "Favorite anime",
+    text: favoriteAnime.map((anime, index) => `${index + 1}. ${anime.title}`).join(". "),
+    href: "#personality",
+    topic: "interests",
+  },
 ];
 
 export function answerPortfolio(
@@ -148,15 +195,32 @@ export function answerPortfolio(
   );
   const broadExperience =
     /where.*worked|work history|experience overview/i.test(normalized);
+  const recommends = /\b(recommend|suggest)\b|what.*(?:explore|look at|read|see).*next/i.test(normalized);
+  const broadSkills = /what.*(?:technical skills|programming languages)|list.*skills|skills overview/i.test(normalized);
+  const broadInterests = /(?:interests|favorites).*(?:outside|work)|outside of work|beyond work/i.test(normalized);
   let sources: PortfolioSource[];
-  if (broadProjects)
+  if (recommends) {
+    const prior = previousSources.map(id => portfolioSources.find(source => source.id === id)).find(Boolean);
+    const candidates = portfolioSources.filter(source => projects.some(project => project.id === source.id));
+    const priorProject = projects.find(project => project.id === prior?.id);
+    const related = candidates.filter(source => source.id !== prior?.id).sort((a, b) => {
+      const relatedCount = (id: string) => projects.find(project => project.id === id)?.tags.filter(tag =>
+        priorProject?.tags.some(previous => previous.toLowerCase() === tag.toLowerCase())
+      ).length ?? 0;
+      return relatedCount(b.id) - relatedCount(a.id);
+    });
+    sources = related.slice(0, 3);
+  }
+  else if (broadProjects)
     sources = portfolioSources
-      .filter(source => projects.some(project => project.id === source.id))
-      .slice(0, 3);
+      .filter(source => projects.some(project => project.id === source.id));
   else if (broadExperience)
     sources = portfolioSources
-      .filter(source => source.id.startsWith("experience-"))
-      .slice(0, 3);
+      .filter(source => source.id.startsWith("experience-"));
+  else if (broadSkills)
+    sources = portfolioSources.filter(source => source.id.startsWith("skills-"));
+  else if (broadInterests)
+    sources = portfolioSources.filter(source => source.topic === "interests");
   else
     sources = portfolioSources
       .map(source => {
@@ -192,11 +256,7 @@ export function answerPortfolio(
       sources: [],
       followups: topics.slice(0, 3).map(topic => topic.question),
     };
-  const topic: Topic = broadExperience
-    ? "experience"
-    : broadProjects
-      ? "projects"
-      : sources[0].topic;
+  const topic: Topic = recommends ? "projects" : broadExperience ? "experience" : broadProjects ? "projects" : broadSkills ? "skills" : broadInterests ? "interests" : sources[0].topic;
   const followups: string[] = topics
     .filter(item => item.id !== topic)
     .slice(0, 2)
@@ -204,11 +264,17 @@ export function answerPortfolio(
   if (sources[0].id === "defense-intelligence")
     followups.unshift("What did Sanjey do at The Data Mine?");
   return {
-    text: broadProjects
-      ? "Here are three projects to start with. Open a source to explore its full card."
+    text: recommends
+      ? `I’d start with ${sources.map(source => source.title).join(", ")}. Each source links to the project details so you can choose what interests you most.`
+      : broadProjects
+      ? `Sanjey has built ${projects.length} projects featured here, including ${projects.map(project => project.title).join(", ")}. The sources below describe each project and its technologies.`
       : broadExperience
-        ? "Here are a few roles from Sanjey's experience. The explorer has all eight."
-        : "Here's what Sanjey's portfolio documents.",
+        ? `Sanjey has experience at ${experiences.map(role => role.org).join(", ")}. Explore the roles below for his responsibilities and dates.`
+        : broadSkills
+          ? "His skills span software and data engineering, AI and model evaluation, and creative and business work. The sources list specific technologies and tools."
+          : broadInterests
+            ? "Sanjey enjoys soccer, movies, TV shows, and anime. His top favorites in each category are linked below."
+            : sources[0].text,
     sources,
     followups: followups.slice(0, 3),
     topic,

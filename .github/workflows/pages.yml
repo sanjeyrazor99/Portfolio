@@ -33,6 +33,7 @@ jobs:
       - run: pnpm run build:static
         env:
           PORTFOLIO_BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          VITE_PORTFOLIO_CHAT_API_URL: ${{ vars.PORTFOLIO_CHAT_API_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist/public

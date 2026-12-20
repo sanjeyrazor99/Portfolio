@@ -36,9 +36,9 @@ const links = [
 const professionalLinks = [
   { label: "Home", short: "Home", href: "#home", Icon: House },
   { label: "About", short: "About", href: "#about", Icon: UserRound },
+  { label: "Technical skills", short: "Skills", href: "#skills", Icon: Code2 },
   { label: "Projects", short: "Work", href: "#projects", Icon: Layers },
   { label: "Experience", short: "Career", href: "#experience", Icon: BriefcaseBusiness },
-  { label: "Technical skills", short: "Skills", href: "#skills", Icon: Code2 },
   { label: "Beyond work", short: "Beyond", href: "#personality", Icon: Sparkles },
   { label: "Contact", short: "Contact", href: "#contact", Icon: MessageCircle },
 ] as const;
@@ -64,6 +64,25 @@ const projectVisuals = {
   robot: { stages: ["Sense", "Decide", "Navigate"] },
 } satisfies Record<ProjectKind, { stages: string[] }>;
 
+
+function SkillsSection({ professional }: { professional: boolean }) {
+  return (
+    <section id="skills" className="studio-section studio-warm-section" aria-labelledby="skills-heading">
+      {!professional && <PitchReplay chapter="skills" />}
+      <div className="studio-wrap studio-skills-scene match-skills">
+        <div className="studio-section-head" data-reveal="heading">
+          <div>{!professional && <p className="match-kicker">The squad</p>}<h2 id="skills-heading">Technical skills</h2></div>
+          <p>{chatProfile.education}</p>
+        </div>
+        <SkillsExplorer professional={professional} />
+        <div className="studio-education" data-reveal>
+          <div><h3>Coursework</h3><p>{chatProfile.coursework}</p></div>
+          <div><h3>Certifications &amp; training</h3><ul>{certifications.map(item => <li key={item}>{item}</li>)}</ul></div>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export default function Home({ professional = false }: { professional?: boolean } = {}) {
   const studio = useRef<HTMLDivElement>(null);
@@ -158,8 +177,8 @@ export default function Home({ professional = false }: { professional?: boolean 
         const section = document.getElementById("experience");
         if (section && !target.closest(".professional-experience-run[data-static=true]")) target = section;
       }
-      const immersiveExperience = target.id === "experience";
-      const padding = immersiveExperience ? 0 : parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      const immersiveChapter = target.id === "experience" || target.id === "about";
+      const padding = immersiveChapter ? 0 : parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
       const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
       const top = target.id === "home" ? 0 : Math.max(0, target.getBoundingClientRect().top + window.scrollY - padding - margin);
       const position = { top: window.scrollY };
@@ -361,6 +380,10 @@ export default function Home({ professional = false }: { professional?: boolean 
           </div>
         </div>}
 
+        {professional && <>
+          <div className="professional-flight-gap" aria-hidden="true" />
+          <SkillsSection professional />
+        </>}
         {professional && <div className="professional-flight-gap" aria-hidden="true" />}
         <section id="projects" className="studio-section studio-warm-section studio-work-gallery match-work"
           data-match-playing={playMatch ? "true" : undefined} data-work-view={playMatch ? undefined : "original"} aria-labelledby="work-heading">
@@ -440,21 +463,7 @@ export default function Home({ professional = false }: { professional?: boolean 
           </div>
         </section>
 
-        {professional && <div className="professional-flight-gap" aria-hidden="true" />}
-        <section id="skills" className="studio-section studio-warm-section" aria-labelledby="skills-heading">
-          {!professional && <PitchReplay chapter="skills" />}
-          <div className="studio-wrap studio-skills-scene match-skills">
-            <div className="studio-section-head" data-reveal="heading">
-              <div>{!professional && <p className="match-kicker">The squad</p>}<h2 id="skills-heading">Technical skills</h2></div>
-              <p>{chatProfile.education}</p>
-            </div>
-            <SkillsExplorer professional={professional} />
-            <div className="studio-education" data-reveal>
-              <div><h3>Coursework</h3><p>{chatProfile.coursework}</p></div>
-              <div><h3>Certifications &amp; training</h3><ul>{certifications.map(item => <li key={item}>{item}</li>)}</ul></div>
-            </div>
-          </div>
-        </section>
+        {!professional && <SkillsSection professional={false} />}
 
         {professional && <div className="professional-flight-gap" aria-hidden="true" />}
         <section id="personality" className="studio-section studio-warm-section" aria-labelledby="personality-heading">
@@ -462,6 +471,7 @@ export default function Home({ professional = false }: { professional?: boolean 
             <header className="match-heading">
               <h2 id="personality-heading">{professional ? "Beyond work" : "Personality"}</h2>
               <p className="personality-intro">{personality.intro}</p>
+              {professional && <p className="professional-interest-hint">Hover or select a favorite to see its artwork in particles.</p>}
             </header>
             <ul className="personality-interests">
               {personality.interests.map(({ id, title }) => (
@@ -483,6 +493,7 @@ export default function Home({ professional = false }: { professional?: boolean 
             <header className="match-heading">
               {!professional && <p className="match-kicker">Mixed zone</p>}
               <h2 id="contact-heading">Let’s talk.</h2>
+              {professional && <div className="professional-contact-art" aria-hidden="true" />}
               {professional && <div className="professional-contact-links">
                 <p>{chatProfile.availability}</p>
                 <div><a href={"mailto:" + portfolioLinks.email}>Email me <ArrowUpRight size={17} aria-hidden="true" /></a>

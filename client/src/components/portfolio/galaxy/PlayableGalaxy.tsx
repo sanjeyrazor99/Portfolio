@@ -2,15 +2,17 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Maximize, Minimize, RotateCcw, Crosshair } from "lucide-react";
 import { matchProjects } from "@/data/projects";
 import { PitchCanvasBoundary } from "../PitchBall";
-import ProjectModal from "../match/ProjectModal";
+import GalaxyProjectVisual from "./GalaxyProjectVisual";
 import type { GalaxyTheme } from "./appearance";
 import GalaxyScene from "./GalaxyScene";
-import { advanceGalaxy, createGalaxy, targetShield, type GalaxyControls, type GalaxyPhase } from "./game";
+import { advanceGalaxy, createGalaxy, playerShield, retryGalaxy, targetShieldFor, type GalaxyControls, type GalaxyPhase } from "./game";
 
 export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; onExit: () => void }) {
   const [game] = useState(createGalaxy);
   const [phase, setPhase] = useState<GalaxyPhase>("flight");
-  const [shield, setShield] = useState(targetShield);
+  const [shield, setShield] = useState(targetShieldFor(0));
+  const [hull, setHull] = useState(playerShield);
+  const revealRef = useRef<HTMLElement>(null);
   const [unlocked, setUnlocked] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
   const [fullscreenError, setFullscreenError] = useState(false);
@@ -50,7 +52,18 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
     advanceGalaxy(game);
     clearInput();
     setShield(game.shield);
+    setHull(game.hull);
     setPhase(game.phase);
+    requestAnimationFrame(() => region.current?.focus({ preventScroll: true }));
+  }
+
+  function retry() {
+    retryGalaxy(game);
+    clearInput();
+    input.current.pointer = null;
+    setShield(game.shield);
+    setHull(game.hull);
+    setPhase("flight");
     requestAnimationFrame(() => region.current?.focus({ preventScroll: true }));
   }
 
@@ -59,7 +72,8 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
     Object.assign(game, fresh);
     clearInput();
     input.current.pointer = null;
-    setShield(targetShield);
+    setShield(targetShieldFor(0));
+    setHull(playerShield);
     setUnlocked(0);
     setPhase("flight");
     requestAnimationFrame(() => region.current?.focus({ preventScroll: true }));
@@ -119,7 +133,7 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
       onLostPointerCapture={() => { input.current.firing = false; }}
       onPointerLeave={() => { if (cursor.current) delete cursor.current.dataset.visible; }}>
       <PitchCanvasBoundary>
-        <GalaxyScene game={game} input={input} theme={theme} visible={visible} onHit={setShield} onUnlock={index => {
+        <GalaxyScene game={game} input={input} theme={theme} visible={visible} revealRef={revealRef} onHit={setShield} onHullHit={setHull} onRetry={() => { clearInput(); setPhase("retry"); }} onUnlock={index => {
           clearInput();
           setUnlocked(index + 1);
           setPhase("project");
@@ -142,9 +156,12 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
     {fullscreenError && <p className="play-match-fullscreen-error" role="status">Fullscreen is unavailable in this browser.</p>}
     {phase === "flight" && <>
       <div className="galaxy-target" aria-live="polite"><span>Target {game.index + 1}</span><strong>{matchProjects[game.index].title}</strong>
-        <div className="galaxy-shield" aria-label={`Shield ${shield} of ${targetShield}`}>{Array.from({length: targetShield}, (_, index) => <i key={index} data-active={index < shield} />)}</div>
+        <div className="galaxy-shield" aria-label={`Shield ${shield} of ${targetShieldFor(game.index)}`}>{Array.from({length: targetShieldFor(game.index)}, (_, index) => <i key={index} data-active={index < shield} />)}</div>
       </div>
-      <p className="galaxy-controls"><span className="galaxy-controls-desktop">Move with WASD or arrows. Aim with your cursor and hold to fire, or press Space.</span><span className="galaxy-controls-touch">Drag to aim. Hold the screen or Fire to shoot.</span></p>
+      <div className="galaxy-hull" aria-label={`Hull ${hull} of ${playerShield}`}>
+        <span>Hull integrity</span><div className="galaxy-shield">{Array.from({length: playerShield}, (_, index) => <i key={index} data-active={index < hull} />)}</div>
+      </div>
+      <p className="galaxy-controls"><span className="galaxy-controls-desktop">Aim and hold to fire. Keep moving to dodge enemy shots. WASD or arrows + Space.</span><span className="galaxy-controls-touch">Drag to aim and dodge. Hold the screen or Fire to shoot.</span></p>
       <button className="galaxy-fire" type="button" onPointerDown={event => {
         event.currentTarget.setPointerCapture(event.pointerId);
         input.current.firing = true;
@@ -154,10 +171,44 @@ export default function PlayableGalaxy({ theme, onExit }: { theme: GalaxyTheme; 
         <Crosshair size={18} /> Fire
       </button>
     </>}
-    {phase === "project" && <ProjectModal theme={theme} index={Math.max(0, unlocked - 1)} onContinue={resume} continueLabel="Continue mission" />}
+    {phase === "project" && <ProjectReveal index={unlocked - 1} revealRef={revealRef} onContinue={resume} />}
+    {phase === "retry" && <div className="galaxy-complete galaxy-retry" role="status">
+      <h3>Hull breached</h3><p>Keep moving when the enemy charges. Your unlocked projects are saved.</p>
+      <button type="button" onClick={retry} autoFocus><RotateCcw size={16} /> Retry target</button>
+    </div>}
     {phase === "complete" && <div className="galaxy-complete" role="status">
       <h3>Mission complete</h3><p>All {matchProjects.length} projects unlocked.</p>
       <button type="button" onClick={restart}><RotateCcw size={16} /> Play again</button>
     </div>}
   </div>;
+}
+
+function ProjectReveal({ index, revealRef, onContinue }: {
+  index: number; revealRef: React.RefObject<HTMLElement | null>; onContinue: () => void;
+}) {
+  const project = matchProjects[index];
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+  }, []);
+  if (!project) return null;
+  return <section ref={revealRef} className="galaxy-project-reveal" aria-labelledby="galaxy-project-title">
+    <div className="galaxy-reveal-content">
+      <div className="galaxy-reveal-visual"><GalaxyProjectVisual kind={project.kind} /></div>
+      <div className="galaxy-reveal-details">
+        <p className="galaxy-reveal-status">Project unlocked · {project.role}</p>
+        <h2 ref={heading} tabIndex={-1} id="galaxy-project-title">{project.title}</h2>
+        <p className="galaxy-reveal-subtitle">{project.subtitle}</p>
+        <p className="galaxy-reveal-description">{project.description}</p>
+        <ul className="galaxy-reveal-tags" aria-label="Technologies and metrics">
+          {[...project.techStack, ...project.metrics].map(tag => <li key={tag}>{tag}</li>)}
+        </ul>
+        <div className="galaxy-reveal-actions">
+          {project.liveUrl && <a href={project.liveUrl} target="_blank" rel="noreferrer">Live demo ↗</a>}
+          {project.repoUrl && <a href={project.repoUrl} target="_blank" rel="noreferrer">GitHub ↗</a>}
+          <button type="button" onClick={onContinue}>{index === matchProjects.length - 1 ? "Finish mission" : "Continue mission"} <span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+    </div>
+  </section>;
 }

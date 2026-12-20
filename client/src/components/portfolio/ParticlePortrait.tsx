@@ -4,8 +4,11 @@ import gsap from "gsap";
 import { portfolioBase } from "@/lib/portfolioBase";
 import { experiences, projects } from "@/data/portfolio";
 import { animateProjectParticles } from "./projectParticleMotion";
+import { animateContactParticles, animateInterestParticles, makeSoccerParticles } from "./interestParticleMotion";
+import { animateSkillParticles } from "./skillParticleMotion";
+import { loadFavoriteParticleFrame, type FavoriteParticleFrame } from "./favoriteParticleFrame";
 
-const chapters = ["about", "projects", "experience", "skills", "personality", "contact"] as const;
+const chapters = ["about", "skills", "projects", "experience", "personality", "contact"] as const;
 type Chapter = typeof chapters[number];
 function random(index: number) {
   const value = Math.sin(index * 127.1 + 311.7) * 43758.5453;
@@ -16,6 +19,7 @@ function random(index: number) {
 // particle geometry and can morph in either scroll direction.
 const particleArt = {
   about: "M35 82 Q98 62 160 92 Q222 62 285 82 V175 Q222 155 160 185 Q98 155 35 175 Z M160 92 V185 M50 94 Q100 80 145 100 M175 100 Q220 80 270 94 M96 112 L81 127 L96 142 M124 112 L139 127 L124 142 M199 110 L187 143 M221 111 H249 M221 127 H249 M221 143 H240 M108 45 L160 20 L212 45 L160 70 Z M126 54 V69 Q160 89 194 69 V54 M212 45 V72",
+  collaboration: "M160 27 A24 24 0 1 1 159.9 27 M112 102 Q112 76 140 76 H180 Q208 76 208 102 V111 H112 Z M71 83 A19 19 0 1 1 70.9 83 M249 83 A19 19 0 1 1 248.9 83 M34 157 Q34 130 58 130 H84 Q108 130 108 157 V167 H34 Z M212 157 Q212 130 236 130 H262 Q286 130 286 157 V167 H212 Z M96 94 Q114 59 136 54 M184 54 Q212 60 224 94 M106 155 Q160 195 214 155 M151 173 L160 187 L169 173 M22 39 H49 M35 26 V52 M271 39 H298 M285 26 V52",
   game: "M42 57 H137 Q150 57 150 70 V116 Q150 129 137 129 H89 L65 150 V129 H42 Q29 129 29 116 V70 Q29 57 42 57 Z M183 88 H278 Q291 88 291 101 V147 Q291 160 278 160 H255 V181 L231 160 H183 Q170 160 170 147 V101 Q170 88 183 88 Z M60 89 H120 M60 106 H101 M201 120 H261 M201 137 H242 M150 99 L170 109",
   ai: "M54 35 H103 M54 35 V75 M266 35 H217 M266 35 V75 M54 185 H103 M54 185 V145 M266 185 H217 M266 185 V145 M76 110 Q160 37 244 110 Q160 183 76 110 Z M160 82 A28 28 0 1 1 159.9 82 M160 100 A10 10 0 1 1 159.9 100 M48 110 H72 M248 110 H272",
   analytics: "M50 31 H270 Q292 31 292 55 V165 Q292 189 270 189 H50 Q28 189 28 165 V55 Q28 31 50 31 Z M160 31 V189 M160 87 A23 23 0 1 1 159.9 87 M79 71 A16 16 0 1 1 78.9 71 M79 133 A16 16 0 1 1 78.9 133 M241 71 A16 16 0 1 1 240.9 71 M241 133 A16 16 0 1 1 240.9 133 M28 88 H53 V132 H28 M292 88 H267 V132 H292 M95 148 Q157 60 267 110 M256 99 L267 110 L252 119",
@@ -26,7 +30,10 @@ const particleArt = {
   film: "M59 76 H261 V185 H59 Z M59 76 L50 47 L250 18 L259 47 Z M67 45 L91 71 M115 38 L139 64 M163 31 L187 57 M211 24 L235 50 M59 97 H261 M140 115 L140 163 L186 139 Z",
   soccer: "M160 20 A90 90 0 1 1 159.9 20 M160 76 L193 100 L181 139 H139 L127 100 Z M160 76 V20 M193 100 L245 75 M181 139 L214 181 M139 139 L106 181 M127 100 L75 75 M160 20 L189 47 L245 75 M245 75 L236 133 L214 181 M214 181 L160 191 L106 181 M106 181 L84 133 L75 75 M75 75 L131 47 L160 20",
   tv: "M50 53 H270 Q285 53 285 68 V167 Q285 182 270 182 H50 Q35 182 35 167 V68 Q35 53 50 53 Z M160 53 L124 19 M160 53 L196 19 M70 72 H230 V163 H70 Z M253 88 A9 9 0 1 1 252.9 88 M253 121 A9 9 0 1 1 252.9 121 M135 96 L135 139 L176 117 Z M92 182 L82 196 M228 182 L238 196",
-  anime: "M67 40 H253 Q269 40 269 56 V154 Q269 170 253 170 H130 L94 197 V170 H67 Q51 170 51 154 V56 Q51 40 67 40 Z M99 109 Q130 72 160 109 Q130 146 99 109 Z M160 109 Q190 72 221 109 Q190 146 160 109 Z M130 109 A8 8 0 1 1 129.9 109 M190 109 A8 8 0 1 1 189.9 109 M148 151 Q160 160 172 151 M116 69 L130 60 M204 69 L190 60",
+  anime: "M79 99 Q54 62 84 32 L110 47 L131 15 L160 40 L188 15 L209 48 L242 30 Q266 71 238 99 M92 94 Q75 136 111 168 L160 196 L209 167 Q245 134 228 94 M99 108 Q123 89 148 111 Q123 137 99 108 Z M172 111 Q197 89 221 108 Q197 137 172 111 Z M122 112 A8 8 0 1 1 121.9 112 M197 112 A8 8 0 1 1 196.9 112 M158 116 L148 143 L163 145 M143 160 Q160 170 179 160 M16 58 L69 83 M13 111 L61 111 M16 174 L75 146 M304 58 L251 83 M307 111 L259 111 M304 174 L245 146",
+  chart: "M38 30 V188 H289 M50 155 H281 M50 116 H281 M50 77 H281 M68 165 L111 131 L149 145 L192 87 L231 108 L277 42 M264 42 H277 V55 M68 165 A5 5 0 1 1 67.9 165 M111 131 A5 5 0 1 1 110.9 131 M149 145 A5 5 0 1 1 148.9 145 M192 87 A5 5 0 1 1 191.9 87 M231 108 A5 5 0 1 1 230.9 108",
+  branch: "M59 33 V177 M59 70 Q59 102 105 102 H201 Q245 102 245 53 M59 140 Q59 171 105 171 H201 Q245 171 245 177 M59 33 A11 11 0 1 1 58.9 33 M59 177 A11 11 0 1 1 58.9 177 M151 102 A11 11 0 1 1 150.9 102 M245 53 A11 11 0 1 1 244.9 53 M245 177 A11 11 0 1 1 244.9 177",
+  calendar: "M69 40 H251 Q269 40 269 58 V180 H51 V58 Q51 40 69 40 Z M51 81 H269 M95 25 V58 M225 25 V58 M82 105 H110 M145 105 H173 M208 105 H236 M82 138 H110 M145 138 H173 M208 138 H236 M82 162 H110 M145 162 H173 M208 162 H236 M196 132 L207 143 L232 118",
   cup: "M92 72 H210 L195 180 H107 Z M82 72 H220 M97 94 H205 M210 91 H226 Q256 91 256 119 Q256 146 202 146 M131 47 Q113 30 132 17 M161 47 Q143 30 162 17 M191 47 Q173 30 192 17 M81 193 H225",
   research: "M62 27 H220 V156 H62 Z M86 53 H196 M86 77 H175 M86 101 H152 M86 125 H137 M209 111 A36 36 0 1 1 208.9 111 M235 137 L278 180 M188 113 L201 126 L222 100",
   package: "M160 28 L259 79 L160 130 L61 79 Z M61 79 V151 L160 202 L259 151 V79 M160 130 V202 M111 53 L210 104 V140 L188 151 V114 M81 109 L125 132 M81 124 L110 139",
@@ -99,6 +106,14 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
     const points = new THREE.Points(geometry, material);
     points.frustumCulled = false;
     scene.add(points);
+    const signalCount = 180;
+    const signalGeometry = new THREE.BufferGeometry();
+    const signalPositions = new Float32Array(signalCount * 3);
+    signalGeometry.setAttribute("position", new THREE.BufferAttribute(signalPositions, 3).setUsage(THREE.DynamicDrawUsage));
+    const signalMaterial = new THREE.PointsMaterial({ color: "#b4cfec", size: .027, transparent: true, opacity: 0, depthWrite: false });
+    const skillSignal = new THREE.Points(signalGeometry, signalMaterial);
+    skillSignal.frustumCulled = false;
+    scene.add(skillSignal);
     const atmosphereGeometry = new THREE.BufferGeometry();
     const atmospherePositions = new Float32Array(900 * 3);
     for (let i = 0; i < atmospherePositions.length; i += 3) {
@@ -117,6 +132,24 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
     let portrait = new Float32Array();
     let positions = new Float32Array();
     let animatedProject = new Float32Array();
+    let animatedInterest = new Float32Array();
+    let animatedSkill = new Float32Array();
+    let animatedAbout = new Float32Array();
+    let animatedContact = new Float32Array();
+    let contactPulse = 0;
+    let lastChatPulse = "";
+    let baseColors = new Float32Array();
+    let baseSizes = new Float32Array();
+    let displayColors = new Float32Array();
+    let displaySizes = new Float32Array();
+    let favoriteWeight = 0;
+    let favoriteBurst = 0;
+    let previousFavorite = "";
+    let displayedFavorite: FavoriteParticleFrame | undefined;
+    const favoriteFrames = new Map<string, FavoriteParticleFrame>();
+    const requestedFrames = new Set<string>();
+    const photoTint = new THREE.Color("#ffffff");
+
     let sphere = new Float32Array();
     let sphereGroups = new Uint8Array();
     let sphereHighlights = new Float32Array();
@@ -141,7 +174,6 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
     const projectTargets = new Map<string, Float32Array>();
     const interestTargets = new Map<string, Float32Array>();
     const artTargets = new Map<ParticleArt, Float32Array>();
-    const skillTargets = new Map<string, Float32Array>();
     let disposed = false;
     let frame = 0;
     let mouseX = 0;
@@ -254,6 +286,10 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
       }
       targets = Object.fromEntries(chapters.map(name => [name, artTargets.get(chapterArt[name])]));
       animatedProject = new Float32Array(positions.length);
+      animatedInterest = new Float32Array(positions.length);
+      animatedSkill = new Float32Array(positions.length);
+      animatedAbout = new Float32Array(positions.length);
+      animatedContact = new Float32Array(positions.length);
       sphere = new Float32Array(positions.length);
       careerFormation = new Float32Array(positions.length);
       sphereGroups = new Uint8Array(count);
@@ -286,10 +322,7 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
       const initialShape = targets[linkedChapter];
       if (initialShape && !motion.matches) positions.set(initialShape);
       for (const project of projects) projectTargets.set(project.id, artTargets.get(project.kind) ?? portrait);
-      skillTargets.set("saitama", artTargets.get("code") ?? portrait);
-      skillTargets.set("garou", artTargets.get("neural") ?? portrait);
-      skillTargets.set("creative", artTargets.get("film") ?? portrait);
-      for (const [interest, art] of Object.entries(interestArt)) interestTargets.set(interest, artTargets.get(art) ?? portrait);
+      for (const [interest, art] of Object.entries(interestArt)) interestTargets.set(interest, interest === "soccer" ? makeSoccerParticles(count) : artTargets.get(art) ?? portrait);
       tunnel = new Float32Array(positions.length);
       for (let i = 0; i < tunnel.length; i += 3) {
         const angle = random(i + 301) * Math.PI * 2;
@@ -299,8 +332,12 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
         tunnel[i + 2] = random(i + 303) * 11 - 7;
       }
       geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
-      geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-      geometry.setAttribute("tileSize", new THREE.Float32BufferAttribute(sizes, 1));
+      baseColors = new Float32Array(colors);
+      baseSizes = new Float32Array(sizes);
+      displayColors = baseColors.slice();
+      displaySizes = baseSizes.slice();
+      geometry.setAttribute("color", new THREE.BufferAttribute(displayColors, 3).setUsage(THREE.DynamicDrawUsage));
+      geometry.setAttribute("tileSize", new THREE.BufferAttribute(displaySizes, 1).setUsage(THREE.DynamicDrawUsage));
       pointOpacities = new Float32Array(count).fill(1);
       geometry.setAttribute("pointOpacity", new THREE.BufferAttribute(pointOpacities, 1).setUsage(THREE.DynamicDrawUsage));
       if (positions.length) element.dataset.ready = "true";
@@ -332,6 +369,7 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
     const interests = Array.from(document.querySelectorAll<HTMLElement>("#personality [data-interest]"));
     const easeChapter = gsap.parseEase("sine.inOut");
     const aboutArtwork = document.querySelector<HTMLElement>(".professional-about-art");
+    const aboutPanel = document.querySelector<HTMLElement>("#about-panel");
     const projectKinds = new Map(projects.map(project => [project.id, project.kind]));
     let previousFrame = performance.now();
     let lastLayoutRead = -Infinity;
@@ -353,6 +391,15 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
     const careerLabels = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-career-label]"));
     const markerWorld = new THREE.Vector3();
     let visibleInterest = "soccer";
+    let favoriteUrl: string | undefined;
+    let skillRoute: Array<{ x: number; y: number }> = [];
+    let interestBounds: DOMRect | undefined;
+    let skillBounds: DOMRect | undefined;
+    let contactBounds: DOMRect | undefined;
+    const contactArt = document.querySelector<HTMLElement>(".professional-contact-art");
+    const chat = document.querySelector<HTMLElement>(".portfolio-chat");
+    const skillMap = document.querySelector<HTMLElement>(".professional-skills");
+    let skillArt: ParticleArt = "code";
     const readLayout = (now: number, activeChapter: string, projectId: string) => {
       const scroll = scrollY;
       const changed = scroll !== layoutScroll || projectId !== layoutProject || activeChapter !== layoutChapter || innerWidth !== layoutWidth || innerHeight !== layoutHeight;
@@ -377,10 +424,39 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
         requestedOpening = 0;
       }
       if (activeChapter === "personality") {
-        const hovered = interests.find(interest => interest.matches(":hover, :focus-within"));
-        const nearest = interests.map(interest => ({ interest, distance: Math.abs(interest.getBoundingClientRect().top - innerHeight * .35) }))
-          .sort((a, b) => a.distance - b.distance)[0]?.interest;
-        visibleInterest = (hovered ?? nearest)?.dataset.interest ?? "soccer";
+        const visible = interests.map(interest => ({
+          interest,
+          rect: interest.querySelector<HTMLElement>(".professional-interest-visual")?.getBoundingClientRect(),
+        })).filter(({ rect }) => rect && rect.height > 0);
+        const hovered = visible.find(({ interest, rect }) => interest.matches(":hover, :focus-within") && rect!.bottom > 0 && rect!.top < innerHeight);
+        const nearest = visible.sort((a, b) => Math.abs(a.rect!.top + a.rect!.height / 2 - innerHeight * .48)
+          - Math.abs(b.rect!.top + b.rect!.height / 2 - innerHeight * .48))[0];
+        const active = hovered ?? nearest;
+        visibleInterest = active?.interest.dataset.interest ?? "soccer";
+        interestBounds = active?.rect;
+        favoriteUrl = active?.interest.dataset.previewFavorite;
+        for (const interest of interests) interest.toggleAttribute("data-active-interest", interest === active?.interest);
+      } else {
+        interestBounds = undefined;
+        favoriteUrl = undefined;
+      }
+      skillBounds = activeChapter === "skills" ? skillMap?.querySelector<HTMLElement>(".professional-skill-art")?.getBoundingClientRect() : undefined;
+      contactBounds = activeChapter === "contact" ? contactArt?.getBoundingClientRect() : undefined;
+      skillRoute = [];
+      if (activeChapter === "skills" && skillBounds && innerWidth > 760) {
+        const wire = skillMap?.querySelector<SVGPathElement>(".professional-skill-wires path[data-active=true]");
+        const matrix = wire?.getScreenCTM();
+        const marker = skillMap?.querySelector<HTMLElement>(".professional-skill-rail button[aria-pressed=true] .professional-skill-node")?.getBoundingClientRect();
+        if (wire && matrix && marker) {
+          const length = wire.getTotalLength();
+          skillRoute.push({ x: marker.left + marker.width / 2, y: marker.top + marker.height / 2 });
+          for (let index = 0; index <= 32; index++) {
+            const point = wire.getPointAtLength(length * index / 32);
+            const projected = new DOMPoint(point.x, point.y).matrixTransform(matrix);
+            skillRoute.push({ x: projected.x, y: projected.y });
+          }
+          skillRoute.push({ x: skillBounds.left + skillBounds.width / 2, y: skillBounds.top + skillBounds.height / 2 });
+        }
       }
     };
     const render = (now = performance.now()) => {
@@ -501,15 +577,69 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
           careerFormation[i + 2] = THREE.MathUtils.lerp(sz, targetDepth, opening);
         }
       }
+      const interestShape = interestTargets.get(visibleInterest);
+      if (favoriteUrl && positions.length && !requestedFrames.has(favoriteUrl)) {
+        const url = favoriteUrl;
+        requestedFrames.add(url);
+        void loadFavoriteParticleFrame(url, positions.length / 3).then(frame => {
+          if (!disposed) favoriteFrames.set(url, frame);
+        }).catch(() => {});
+      }
+      const favoriteFrame = favoriteUrl ? favoriteFrames.get(favoriteUrl) : undefined;
+      const interestVisible = !!(interestBounds && interestBounds.bottom > 75 && interestBounds.top < innerHeight - 75);
+      const selectedSkillArt = skillMap?.dataset.skillArt as ParticleArt | undefined;
+      if (selectedSkillArt && artTargets.has(selectedSkillArt)) skillArt = selectedSkillArt;
+      const skillShape = artTargets.get(skillArt);
+      const skillVisible = !!(skillBounds && skillBounds.bottom > 75 && skillBounds.top < innerHeight - 75);
+      if (!reduced && interestVisible && interestShape) {
+        animateInterestParticles(interestArt[visibleInterest] ?? "soccer", interestShape, animatedInterest, elapsed);
+      }
+      if (!reduced && skillVisible && skillShape) animateSkillParticles(skillArt, skillShape, animatedSkill, elapsed);
+      const favoriteKey = favoriteFrame && interestVisible ? favoriteUrl ?? "" : "";
+      if (favoriteKey !== previousFavorite) {
+        previousFavorite = favoriteKey;
+        favoriteBurst = favoriteKey && !reduced ? 1 : 0;
+      }
+      favoriteBurst *= 1 - frameBlend(.075);
+      if (favoriteFrame && interestVisible) displayedFavorite = favoriteFrame;
+      const oldFavoriteWeight = favoriteWeight;
+      favoriteWeight += ((favoriteFrame && interestVisible ? 1 : 0) - favoriteWeight) * (reduced ? 1 : frameBlend(.12));
+      if (displayedFavorite && (favoriteWeight > .001 || oldFavoriteWeight > .001)) {
+        for (let index = 0; index < displayColors.length; index++) {
+          const desired = THREE.MathUtils.lerp(baseColors[index], (activeTheme === "light" ? displayedFavorite.lightColors : displayedFavorite.colors)[index], favoriteWeight);
+          displayColors[index] += (desired - displayColors[index]) * (reduced ? 1 : frameBlend(.16));
+        }
+        for (let index = 0; index < displaySizes.length; index++) {
+          const desired = THREE.MathUtils.lerp(baseSizes[index], (activeTheme === "light" ? displayedFavorite.lightSizes : displayedFavorite.sizes)[index], favoriteWeight);
+          displaySizes[index] += (desired - displaySizes[index]) * (reduced ? 1 : frameBlend(.16));
+        }
+        geometry.attributes.color.needsUpdate = true;
+        geometry.attributes.tileSize.needsUpdate = true;
+      }
+      if (displayedFavorite && favoriteWeight < .001 && oldFavoriteWeight >= .001) {
+        displayColors.set(baseColors);
+        displaySizes.set(baseSizes);
+        geometry.attributes.color.needsUpdate = true;
+        geometry.attributes.tileSize.needsUpdate = true;
+        displayedFavorite = undefined;
+      }
+      const aboutTopic = (aboutPanel?.dataset.aboutTopic ?? "about") as ParticleArt;
+      const aboutShape = artTargets.get(aboutTopic) ?? targets.about;
+      if (!reduced && aboutWeight > .01 && aboutShape) animateSkillParticles(aboutTopic, aboutShape, animatedAbout, elapsed);
+      const pulseKey = chat?.dataset.chatPulse ?? "";
+      if (activeChapter === "contact" && pulseKey !== lastChatPulse && lastChatPulse !== "") contactPulse = 1;
+      lastChatPulse = pulseKey;
+      contactPulse += ((chat?.dataset.chatBusy === "true" && activeChapter === "contact" ? .8 : 0) - contactPulse) * frameBlend(.018);
+      const contactShape = artTargets.get("contact");
+      if (!reduced && activeChapter === "contact" && contactShape) animateContactParticles(contactShape, animatedContact, elapsed, contactPulse);
       const shapeFor = (name: string) => {
+        if (name === "about") return !reduced && aboutWeight > .01 && aboutShape ? animatedAbout : aboutShape ?? portrait;
         if (name === "projects") return !reduced && projectVisible && projectKind && projectShape
           ? animatedProject : projectShape ?? targets.projects ?? portrait;
         if (name === "experience") return sphereVisible && careerFormation.length ? careerFormation : sphere.length ? sphere : targets.experience ?? portrait;
-        if (name === "skills") {
-          const category = document.querySelector<HTMLElement>("#skills .studio-skills-explorer")?.dataset.skillCategory;
-          return skillTargets.get(category ?? "") ?? targets.skills ?? portrait;
-        }
-        if (name === "personality") return interestTargets.get(visibleInterest) ?? targets.personality ?? portrait;
+        if (name === "skills") return !reduced && skillVisible && skillShape ? animatedSkill : skillShape ?? targets.skills ?? portrait;
+        if (name === "personality") return favoriteFrame && interestVisible ? favoriteFrame.positions : !reduced && interestVisible && interestShape ? animatedInterest : interestShape ?? targets.personality ?? portrait;
+        if (name === "contact" && activeChapter === "contact" && !reduced && contactShape) return animatedContact;
         return targets[name as Chapter] ?? portrait;
       };
       const fromShape = shapeFor(from);
@@ -528,9 +658,10 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
           const z = THREE.MathUtils.lerp(fromShape[i + 2], toShape[i + 2], eased);
           // A scroll-driven ripple passes through the artwork and settles naturally.
           const wave = Math.sin(y * 2.1 + x * .8 + scrollPhase) * scrollEnergy * (1 - homeWeight * .75);
-          positions[i] += (THREE.MathUtils.lerp(x + wave * .055, tunnel[i] * tunnelScale, flight) - positions[i]) * speed;
-          positions[i + 1] += (THREE.MathUtils.lerp(y + scrollMotion * .055 + wave * .065, tunnel[i + 1] * tunnelScale, flight) - positions[i + 1]) * speed;
-          positions[i + 2] += (THREE.MathUtils.lerp(z + wave * .29, tunnel[i + 2] + travel, flight) - positions[i + 2]) * speed;
+          const rebuild = activeChapter === "personality" ? favoriteBurst : 0;
+          positions[i] += (THREE.MathUtils.lerp(x + wave * .055 + tunnel[i] * rebuild * .10, tunnel[i] * tunnelScale, flight) - positions[i]) * speed;
+          positions[i + 1] += (THREE.MathUtils.lerp(y + scrollMotion * .055 + wave * .065 + tunnel[i + 1] * rebuild * .10, tunnel[i + 1] * tunnelScale, flight) - positions[i + 1]) * speed;
+          positions[i + 2] += (THREE.MathUtils.lerp(z + wave * .29 + tunnel[i + 2] * rebuild * .18, tunnel[i + 2] + travel, flight) - positions[i + 2]) * speed;
           const selected = sphereGroups[i / 3] === activeRoleIndex;
           const highlight = sphereHighlights[i / 3] ?? 0;
           const framePoint = selected || (i / 3) % 3 !== 1;
@@ -542,12 +673,12 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
       }
       elapsed += reduced ? 0 : .011 * frameStep;
       const rotation = (about ? Math.sin(elapsed * .45) * .10 : home ? mouseX : (Math.sin(elapsed * .55) * .18 + mouseX * .5)) + scrollMotion * .10 * (1 - homeWeight);
-      points.rotation.y += ((reduced || (activeChapter === "experience" && activeRoleIndex >= 0) ? 0 : rotation * (1 - flight)) - points.rotation.y) * frameBlend(.045);
-      points.rotation.x += ((reduced || (activeChapter === "experience" && activeRoleIndex >= 0) ? 0 : (about ? 0 : home ? mouseY : (.16 + mouseY + scrollMotion * .12)) * (1 - flight)) - points.rotation.x) * frameBlend(.045);
+      points.rotation.y += ((reduced || (activeChapter === "experience" && activeRoleIndex >= 0) ? 0 : rotation * (1 - flight) * (1 - favoriteWeight * .88)) - points.rotation.y) * frameBlend(.045);
+      points.rotation.x += ((reduced || (activeChapter === "experience" && activeRoleIndex >= 0) ? 0 : (about ? 0 : home ? mouseY : (.16 + mouseY + scrollMotion * .12)) * (1 - flight) * (1 - favoriteWeight * .88)) - points.rotation.x) * frameBlend(.045);
       const drift = home || about || reduced ? 0 : Math.sin(elapsed) * .13;
       const portraitYOffset = (camera.aspect >= .9 ? -.63 : .12) * homeWeight;
-      const visualBounds = about && !staticAbout ? aboutBounds : activeChapter === "experience" ? roleBounds : projectBounds;
-      const visualVisible = visualBounds && visualBounds.height > 0 && visualBounds.bottom > 80 && visualBounds.top < innerHeight - 80;
+      const visualBounds = about && !staticAbout ? aboutBounds : activeChapter === "experience" ? roleBounds : activeChapter === "skills" ? skillBounds : activeChapter === "personality" ? interestBounds : activeChapter === "contact" ? contactBounds : projectBounds;
+      const visualVisible = visualBounds && visualBounds.height > 0 && visualBounds.bottom > 40 && visualBounds.top < innerHeight - 65;
       const visibleHeight = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const visibleWidth = visibleHeight * camera.aspect;
       const offset = camera.aspect < .9 ? 0 : Math.min(1.55, camera.aspect * .8) * (1 - Math.max(homeWeight, aboutWeight));
@@ -557,17 +688,36 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
       points.position.x += ((visualVisible ? projectX : offset) * (1 - flight) - points.position.x) * frameBlend(.10);
       const portraitScale = camera.aspect < .9 ? 1.07 : 1.16;
       const formationScale = visualVisible
-        ? Math.min(visualBounds.width / innerWidth * visibleWidth / 4.35, visualBounds.height / innerHeight * visibleHeight / (activeChapter === "experience" && sphereVisible ? 4.1 : 3.1)) * (activeChapter === "experience" ? 1.04 : .81)
+        ? Math.min(visualBounds.width / innerWidth * visibleWidth / 4.35, visualBounds.height / innerHeight * visibleHeight / (activeChapter === "experience" && sphereVisible ? 4.1 : 3.1)) * (activeChapter === "experience" ? 1.04 : activeChapter === "personality" ? .96 : activeChapter === "skills" ? .91 : .81)
         : backgroundScale;
       const targetScale = THREE.MathUtils.lerp(formationScale, portraitScale, homeWeight);
       const scale = THREE.MathUtils.lerp(points.scale.x, targetScale, frameBlend(.10));
       points.scale.setScalar(scale);
       camera.position.z += ((restingCameraZ - flight * 1.60 - scrollEnergy * .23 * (1 - homeWeight)) - camera.position.z) * frameBlend(.12);
-      const contentOpacity = visualVisible ? .84 : activeChapter === "projects" || activeChapter === "experience" ? .065 : camera.aspect < .9 ? .15 : activeChapter === "skills" ? .19 : .26;
-      const restingOpacity = THREE.MathUtils.lerp(contentOpacity, 1, Math.max(homeWeight, aboutWeight)) * (staticAbout ? 1 - aboutWeight : 1);
+      const contentOpacity = visualVisible ? .84 : ["projects", "experience", "skills", "personality", "contact"].includes(activeChapter) ? .065 : camera.aspect < .9 ? .15 : .26;
+      const restingOpacity = THREE.MathUtils.lerp(contentOpacity, 1, Math.max(homeWeight, aboutWeight, favoriteWeight)) * (staticAbout ? 1 - aboutWeight : 1);
       material.opacity += (THREE.MathUtils.lerp(restingOpacity, .66, flight) - material.opacity) * frameBlend(.085);
-      material.size = THREE.MathUtils.lerp(.032, .058, homeWeight) + flight * .016 + scrollEnergy * .006 * (1 - homeWeight) + careerWeight * sphereOpening * .010;
+      material.size = THREE.MathUtils.lerp(.032, .058, homeWeight) + flight * .016 + scrollEnergy * .006 * (1 - homeWeight) + careerWeight * sphereOpening * .010 + favoriteWeight * .011;
       material.color.set(activeTheme === "light" ? home ? "#506b8a" : "#315575" : "#ffffff");
+      if (favoriteWeight > .001) material.color.lerp(photoTint, favoriteWeight);
+      const signalVisible = activeChapter === "skills" && skillVisible && skillRoute.length > 1 && !reduced;
+      signalMaterial.opacity += ((signalVisible ? .85 : 0) - signalMaterial.opacity) * frameBlend(.12);
+      signalMaterial.color.set(activeTheme === "light" ? "#315575" : "#c5e0ff");
+      if (signalVisible) {
+        const segments = skillRoute.length - 1;
+        for (let index = 0; index < signalCount; index++) {
+          const progress = (elapsed * .45 + (index % 4) * .25 + Math.floor(index / 4) / (signalCount / 4) * .12) % 1;
+          const segment = progress * segments;
+          const start = skillRoute[Math.min(segments - 1, Math.floor(segment))];
+          const end = skillRoute[Math.min(segments, Math.floor(segment) + 1)];
+          const x = THREE.MathUtils.lerp(start.x, end.x, segment % 1) + Math.sin(index * 2.399) * 1.3;
+          const y = THREE.MathUtils.lerp(start.y, end.y, segment % 1) + Math.cos(index * 2.399) * 1.3;
+          signalPositions[index * 3] = (x / innerWidth - .5) * visibleWidth;
+          signalPositions[index * 3 + 1] = (.5 - y / innerHeight) * visibleHeight;
+          signalPositions[index * 3 + 2] = .025;
+        }
+        signalGeometry.attributes.position.needsUpdate = true;
+      }
       atmosphere.rotation.z = reduced ? 0 : elapsed * .017;
       atmosphere.rotation.y = reduced ? 0 : Math.sin(elapsed * .25) * .08;
       // The field also responds to small scrolls between chapter boundaries.
@@ -617,6 +767,8 @@ export default function ParticlePortrait({ chapter, theme, activeProject }: { ch
       element.removeEventListener("webglcontextrestored", handleContextRestored);
       geometry.dispose();
       material.dispose();
+      signalGeometry.dispose();
+      signalMaterial.dispose();
       atmosphereGeometry.dispose();
       atmosphereMaterial.dispose();
       renderer.dispose();

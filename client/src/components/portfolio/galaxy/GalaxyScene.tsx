@@ -4,15 +4,15 @@ import { useMemo, useRef, type RefObject } from "react";
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, MathUtils, Plane, Raycaster, Vector2, Vector3, type Group, type Mesh, type Points } from "three";
 import { galaxyPalette, type GalaxyTheme } from "./appearance";
 import SurfaceParticles from "./SurfaceParticles";
-import { shipDepth, targetDepth, type GalaxyControls, type GalaxyGame } from "./game";
+import { clearShots, enemyInterval, enemySpeed, shipDepth, targetDepth, type GalaxyControls, type GalaxyGame } from "./game";
 
 const clamp = MathUtils.clamp;
 const goldenAngle = Math.PI * (3 - Math.sqrt(5));
 
 function targetPosition(index: number, age: number) {
   return {
-    x: Math.sin(age * (.65 + index * .085) + index * 1.7) * (2.35 + index * .27),
-    y: Math.cos(age * .52 + index * .9) * 1.4,
+    x: Math.sin(age * (.92 + index * .17) + index * 1.7) * (2.55 + index * .16) + Math.sin(age * (1.7 + index * .2)) * .45,
+    y: Math.cos(age * (.82 + index * .15) + index * .9) * 1.65 + Math.sin(age * 1.8) * .35,
   };
 }
 
@@ -100,9 +100,10 @@ function Spacecraft({ color, hull, ship }: { color: string; hull: string; ship: 
   </group>;
 }
 
-function Combat({ game, input, theme, onHit, onUnlock }: {
+function Combat({ game, input, theme, onHit, onUnlock, onHullHit, onRetry, revealRef }: {
   game: GalaxyGame; input: RefObject<GalaxyControls>; theme: GalaxyTheme;
   onHit: (shield: number) => void; onUnlock: (index: number) => void;
+  onHullHit: (hull: number) => void; onRetry: () => void; revealRef: RefObject<HTMLElement | null>;
 }) {
   const palette = galaxyPalette[theme];
   const ship = useRef<Group>(null);
@@ -110,13 +111,21 @@ function Combat({ game, input, theme, onHit, onUnlock }: {
   const ring = useRef<Group>(null);
   const lasers = useRef<Array<Mesh | null>>([]);
   const flash = useRef<Group>(null);
+  const enemies = useRef<Array<Mesh | null>>([]);
+  const charge = useRef<Group>(null);
+  const reveal = useRef<Points>(null);
+  const revealAge = useRef(0);
+  const revealPositions = useMemo(() => new Float32Array(840 * 3), []);
+  const corners = useMemo(() => Array.from({length: 4}, () => new Vector3()), []);
+  const revealPlane = useMemo(() => new Plane(new Vector3(0, 0, 1), 1), []);
+  const danger = theme === "dark" ? "#ff9b80" : "#a53640";
   const ray = useMemo(() => new Raycaster(), []);
   const plane = useMemo(() => new Plane(new Vector3(0, 0, 1), -targetDepth), []);
   const aim = useMemo(() => new Vector3(), []);
   const ndc = useMemo(() => new Vector2(), []);
   const cameraTarget = useMemo(() => new Vector3(), []);
   const hitTarget = useMemo(() => new Vector3(), []);
-  useFrame(({ camera, size }, delta) => {
+  useFrame(({ camera, size, gl }, delta) => {
     const dt = Math.min(delta, .04);
     game.elapsed += dt;
     if (game.phase === "flight") {
@@ -149,14 +158,12 @@ function Combat({ game, input, theme, onHit, onUnlock }: {
           laser.x = game.x;
           laser.y = game.y;
           laser.z = shipDepth - 1.1;
-          const travel = (laser.z - targetDepth) / 27;
-          // A shot aimed at the moving shield leads it slightly so players
-          // can aim directly at the visible target rather than guessing ahead.
-          const aimedAtShield = Math.hypot(aim.x - game.targetX, aim.y - game.targetY) < 1.65;
-          const destination = aimedAtShield ? targetPosition(game.index, game.targetAge + travel) : aim;
+          const travel = (laser.z - targetDepth) / 39;
+          const aimedAtShield = Math.hypot(aim.x - game.targetX, aim.y - game.targetY) < .62;
+          const destination = aimedAtShield ? targetPosition(game.index, game.targetAge + travel * .8) : aim;
           laser.vx = (destination.x - laser.x) / travel;
           laser.vy = (destination.y - laser.y) / travel;
-          game.cooldown = .16;
+          game.cooldown = .23;
         }
       }
       controls.shot = false;
@@ -165,14 +172,14 @@ function Combat({ game, input, theme, onHit, onUnlock }: {
         const previousZ = laser.z;
         const previousX = laser.x;
         const previousY = laser.y;
-        laser.z -= dt * 27;
+        laser.z -= dt * 39;
         laser.x += laser.vx * dt;
         laser.y += laser.vy * dt;
         if (previousZ >= targetDepth && laser.z <= targetDepth) {
           const impact = (previousZ - targetDepth) / (previousZ - laser.z);
           const impactX = MathUtils.lerp(previousX, laser.x, impact);
           const impactY = MathUtils.lerp(previousY, laser.y, impact);
-          if (Math.hypot(impactX - game.targetX, impactY - game.targetY) < 1.35) {
+          if (Math.hypot(impactX - game.targetX, impactY - game.targetY) < 1.13 - game.index * .075) {
             laser.active = false;
             game.shield--;
             game.hitFlash = 1;
@@ -180,7 +187,7 @@ function Combat({ game, input, theme, onHit, onUnlock }: {
             onHit(game.shield);
             if (game.shield <= 0) {
               game.phase = "project";
-              game.lasers.forEach(shot => { shot.active = false; });
+              clearShots(game);
               onUnlock(game.index);
               break;
             }
@@ -188,10 +195,54 @@ function Combat({ game, input, theme, onHit, onUnlock }: {
         }
         if (laser.z < -42) laser.active = false;
       }
+      if (game.phase === "flight") {
+        game.invulnerability = Math.max(0, game.invulnerability - dt);
+        game.enemyCooldown -= dt;
+        if (game.enemyCooldown <= 0) {
+          const speed = enemySpeed(game.index);
+          const travel = (shipDepth - targetDepth) / speed;
+          const offsets = game.index >= 2 ? [-1.25, 0, 1.25] : [0];
+          for (const offset of offsets) {
+            const shot = game.enemies.find(enemy => !enemy.active);
+            if (!shot) break;
+            Object.assign(shot, {
+              active: true, x: game.targetX, y: game.targetY, z: targetDepth,
+              vx: (game.x + offset - game.targetX) / travel,
+              vy: (game.y - game.targetY) / travel,
+            });
+          }
+          game.enemyCooldown = enemyInterval(game.index);
+        }
+        for (const shot of game.enemies) {
+          if (!shot.active) continue;
+          const speed = enemySpeed(game.index);
+          const previousZ = shot.z;
+          shot.z += dt * speed;
+          shot.x += shot.vx * dt;
+          shot.y += shot.vy * dt;
+          if (previousZ < shipDepth && shot.z >= shipDepth) {
+            const excess = (shot.z - shipDepth) / speed;
+            const distance = Math.hypot(shot.x - shot.vx * excess - game.x, shot.y - shot.vy * excess - game.y);
+            if (distance < .85 && game.invulnerability === 0) {
+              game.hull--;
+              game.invulnerability = .8;
+              onHullHit(game.hull);
+              if (game.hull <= 0) {
+                clearShots(game);
+                game.phase = "retry";
+                onRetry();
+                break;
+              }
+            }
+            shot.active = false;
+          }
+        }
+      }
     }
     if (ship.current) {
       const previousX = ship.current.position.x;
       ship.current.position.set(game.x, game.y, shipDepth);
+      ship.current.visible = game.phase === "flight" && (game.invulnerability === 0 || Math.floor(game.elapsed * 15) % 2 === 0);
       ship.current.rotation.z = MathUtils.lerp(ship.current.rotation.z, -(game.x - previousX) * 2, .13);
       ship.current.rotation.x = -.08 + Math.sin(game.elapsed * 2) * .025;
     }
@@ -200,7 +251,7 @@ function Combat({ game, input, theme, onHit, onUnlock }: {
       target.current.position.set(game.targetX, game.targetY, targetDepth);
       target.current.rotation.y += dt * .47;
       target.current.rotation.x = Math.sin(game.elapsed * .7) * .25;
-      target.current.scale.setScalar(.88 + game.shield * .045);
+      target.current.scale.setScalar(1 - game.index * .045);
     }
     if (ring.current) ring.current.rotation.z = game.elapsed * .48;
     game.lasers.forEach((laser, i) => {
@@ -208,6 +259,20 @@ function Combat({ game, input, theme, onHit, onUnlock }: {
       if (!visual) return;
       visual.visible = laser.active;
       if (laser.active) visual.position.set(laser.x, laser.y, laser.z);
+    });
+    if (charge.current) {
+      charge.current.visible = game.phase === "flight" && game.enemyCooldown < .8;
+      charge.current.position.set(game.targetX, game.targetY, targetDepth);
+      charge.current.scale.setScalar(1 + Math.max(0, game.enemyCooldown) * .7);
+    }
+    game.enemies.forEach((shot, i) => {
+      const visual = enemies.current[i];
+      if (!visual) return;
+      visual.visible = shot.active;
+      if (shot.active) {
+        visual.position.set(shot.x, shot.y, shot.z);
+        visual.rotation.set(-Math.atan2(shot.vy, enemySpeed(game.index)), Math.atan2(shot.vx, enemySpeed(game.index)), 0);
+      }
     });
     game.hitFlash = Math.max(0, game.hitFlash - dt * 2.5);
     if (flash.current) {
@@ -217,6 +282,45 @@ function Combat({ game, input, theme, onHit, onUnlock }: {
     }
     camera.position.lerp(cameraTarget.set(game.x * .13, 2.9 + game.y * .12, 13.5), 1 - Math.exp(-dt * 4));
     camera.lookAt(game.x * .07, .25 + game.y * .07, -11);
+    camera.updateMatrixWorld();
+
+    if (reveal.current) {
+      reveal.current.visible = game.phase === "project";
+      if (game.phase !== "project") {
+        revealAge.current = 0;
+      } else {
+        revealAge.current += dt;
+        const bounds = revealRef.current?.getBoundingClientRect();
+        const canvas = gl.domElement.getBoundingClientRect();
+        if (bounds && canvas.width && canvas.height) {
+          const padding = 9;
+          const edges = [
+            [bounds.left - padding, bounds.top - padding],
+            [bounds.right + padding, bounds.top - padding],
+            [bounds.right + padding, bounds.bottom + padding],
+            [bounds.left - padding, bounds.bottom + padding],
+          ];
+          edges.forEach(([x, y], i) => {
+            ndc.set((x - canvas.left) / canvas.width * 2 - 1, 1 - (y - canvas.top) / canvas.height * 2);
+            ray.setFromCamera(ndc, camera);
+            ray.ray.intersectPlane(revealPlane, corners[i]);
+          });
+          const progress = MathUtils.smoothstep(revealAge.current, .08, 1.15);
+          const burst = Math.sin(progress * Math.PI) * 3.5;
+          for (let i = 0; i < revealPositions.length / 3; i++) {
+            const edge = i % 4;
+            const t = Math.floor(i / 4) / (revealPositions.length / 12);
+            const a = corners[edge], b = corners[(edge + 1) % 4];
+            const angle = i * goldenAngle;
+            const drift = Math.sin(i * 19.3 + game.elapsed * 1.1) * .045;
+            revealPositions[i * 3] = MathUtils.lerp(game.targetX, MathUtils.lerp(a.x, b.x, t), progress) + Math.cos(angle) * (burst + drift);
+            revealPositions[i * 3 + 1] = MathUtils.lerp(game.targetY, MathUtils.lerp(a.y, b.y, t), progress) + Math.sin(angle) * (burst + drift);
+            revealPositions[i * 3 + 2] = MathUtils.lerp(targetDepth, MathUtils.lerp(a.z, b.z, t), progress) + Math.sin(i * 2.1) * burst;
+          }
+          reveal.current.geometry.attributes.position.needsUpdate = true;
+        }
+      }
+    }
   });
   return <>
     <Spacecraft ship={ship} color={palette.signal} hull={palette.ground} />
@@ -230,6 +334,17 @@ function Combat({ game, input, theme, onHit, onUnlock }: {
       </group>
     </group>
     <group ref={flash} visible={false}><SurfaceParticles radius={1.3} color={palette.signal} count={180} size={.11} /></group>
+    <group ref={charge} visible={false}>
+      <mesh><torusGeometry args={[1.6, .025, 8, 72]} /><meshBasicMaterial color={danger} toneMapped={false} /></mesh>
+      <SurfaceParticles radius={1.5} color={danger} count={90} size={.08} />
+    </group>
+    <points ref={reveal} visible={false} frustumCulled={false}>
+      <bufferGeometry><bufferAttribute attach="attributes-position" args={[revealPositions, 3]} /></bufferGeometry>
+      <pointsMaterial color={palette.signal} size={.035} transparent opacity={.88} depthWrite={false} toneMapped={false} />
+    </points>
+    {game.enemies.map((_, index) => <mesh key={index} ref={node => { enemies.current[index] = node; }} visible={false}>
+      <boxGeometry args={[.13, .13, .85]} /><meshBasicMaterial color={danger} toneMapped={false} />
+    </mesh>)}
     {game.lasers.map((_, index) => <mesh key={index} ref={node => { lasers.current[index] = node; }} visible={false}>
       <boxGeometry args={[.045, .045, 1.12]} /><meshBasicMaterial color={palette.signal} toneMapped={false} />
     </mesh>)}
@@ -239,6 +354,7 @@ function Combat({ game, input, theme, onHit, onUnlock }: {
 export default function GalaxyScene(props: {
   game: GalaxyGame; input: RefObject<GalaxyControls>; theme: GalaxyTheme; visible: boolean;
   onHit: (shield: number) => void; onUnlock: (index: number) => void;
+  onHullHit: (hull: number) => void; onRetry: () => void; revealRef: RefObject<HTMLElement | null>;
 }) {
   const palette = galaxyPalette[props.theme];
   return <Canvas frameloop={props.visible ? "always" : "never"} dpr={[1, 1.4]} camera={{ position: [0, 2.9, 13.5], fov: 52, near: .1, far: 110 }}

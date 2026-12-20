@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { publicPlatformScript } from "./server/_core/publicConfig";
+import { portfolioChatMiddleware } from "./server/portfolioChatHttp";
 
 // =============================================================================
 // Manus Debug Collector - Vite Plugin
@@ -156,6 +157,8 @@ function vitePluginPublicPlatformConfig(): Plugin {
   return {
     name: "manus-public-platform-config",
     configureServer(server) {
+      server.middlewares.use("/api/portfolio-chat", (req, res) => { void portfolioChatMiddleware(req, res); });
+      server.middlewares.use("/api/portfolio-suggestion", (req, res) => { void portfolioChatMiddleware(req, res, "suggestion"); });
       server.middlewares.use("/api/platform/config.js", (_req, res) => {
         res.setHeader("Content-Type", "application/javascript");
         res.setHeader("Cache-Control", "no-store");

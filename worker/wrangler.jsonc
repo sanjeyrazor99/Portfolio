@@ -1,0 +1,13 @@
+{
+  "name": "sanjey-portfolio-api",
+  "main": "index.ts",
+  "compatibility_date": "2025-11-25",
+  "ai": { "binding": "AI" },
+  "vars": {
+    "AI_MODEL": "@cf/ibm-granite/granite-4.0-h-micro",
+    "ALLOWED_ORIGINS": "https://sanjeyrazor99.github.io,http://127.0.0.1:3003,http://localhost:3003"
+  },
+  "ratelimits": [
+    { "name": "RATE_LIMITER", "namespace_id": "104823", "simple": { "limit": 20, "period": 60 } }
+  ]
+}

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowUpRight, Braces, BrainCircuit, Clapperboard } from "lucide-react";
 import { projects, skillGroups } from "@/data/portfolio";
+import ProfessionalSkills from "./ProfessionalSkills";
 
 const categoryIcons = [Braces, BrainCircuit, Clapperboard];
 
@@ -9,6 +10,10 @@ function skillKeys(label: string) {
 }
 
 export default function SkillsExplorer({ professional = false }: { professional?: boolean } = {}) {
+  return professional ? <ProfessionalSkills /> : <ClassicSkills />;
+}
+
+function ClassicSkills() {
   const [category, setCategory] = useState(0);
   const [selected, setSelected] = useState(skillGroups[0].skills[0]);
   const group = skillGroups[category];
@@ -63,13 +68,11 @@ export default function SkillsExplorer({ professional = false }: { professional?
           <div key={selected} className="studio-skill-inspector-content">
             <header className="studio-skill-detail-heading">
               <h3 id="skill-inspector-heading">{selected}</h3>
-              {professional ? <div className="professional-skill-mark" aria-hidden="true">
-                {Array.from({ length: 25 }, (_, index) => <i key={index} style={{ "--dot-delay": `${index * 18}ms` } as React.CSSProperties} />)}
-              </div> : <div className="match-skill-kit" aria-hidden="true">
+              <div className="match-skill-kit" aria-hidden="true">
                 <div className="match-skill-shirt">
                   <span>{selected.split(/[\s-]/).map(word => word[0]).slice(0, 2).join("")}</span>
                 </div>
-              </div>}
+              </div>
             </header>
             <p className="studio-skill-inspector-label">Related projects</p>
             {relatedProjects.length > 0 ? (
